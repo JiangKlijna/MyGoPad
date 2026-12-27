@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 200">
+  <!-- MyGoPad horizontal wordmark: gopher peeking over a notepad on black -->
+  <rect width="640" height="200" rx="36" fill="#0B0F14"/>
+
+  <g transform="translate(18 13) scale(0.68)">
+    <circle cx="90" cy="48" r="15" fill="#00ADD8"/>
+    <circle cx="166" cy="48" r="15" fill="#00ADD8"/>
+    <ellipse cx="128" cy="82" rx="56" ry="46" fill="#00ADD8"/>
+    <circle cx="108" cy="80" r="14" fill="#FFFFFF"/>
+    <circle cx="148" cy="80" r="14" fill="#FFFFFF"/>
+    <circle cx="112" cy="84" r="6" fill="#0B0F14"/>
+    <circle cx="152" cy="84" r="6" fill="#0B0F14"/>
+    <ellipse cx="128" cy="108" rx="22" ry="13" fill="#F6E7C8"/>
+    <ellipse cx="128" cy="103" rx="6" ry="4" fill="#6B3F23"/>
+    <rect x="120" y="108" width="7.5" height="12" rx="2" fill="#FFFFFF"/>
+    <rect x="128.5" y="108" width="7.5" height="12" rx="2" fill="#FFFFFF"/>
+    <rect x="52" y="122" width="152" height="108" rx="20" fill="#2563EB"/>
+    <rect x="62" y="136" width="132" height="84" rx="12" fill="#FFFFFF"/>
+    <rect x="84" y="154" width="88" height="10" rx="5" fill="#2563EB"/>
+    <rect x="84" y="176" width="66" height="10" rx="5" fill="#93C5FD"/>
+    <rect x="84" y="198" width="44" height="10" rx="5" fill="#93C5FD"/>
+    <circle cx="78" cy="128" r="10" fill="#00ADD8"/>
+    <circle cx="178" cy="128" r="10" fill="#00ADD8"/>
+  </g>
+
+  <text x="212" y="120" font-family="Segoe UI, Arial, sans-serif" font-size="74" font-weight="700" fill="#FFFFFF">MyGoPad</text>
+</svg>

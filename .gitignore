@@ -1,0 +1,18 @@
+# Built binaries and packaged output
+mygopad
+mygopad.exe
+*.exe
+*.test
+*.out
+dist/
+out/
+target/
+
+# Local editor/IDE files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+.opencode/
+.openidea/
