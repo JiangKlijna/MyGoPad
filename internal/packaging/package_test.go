@@ -80,12 +80,12 @@ func TestBuildICOAndPackageArgs(t *testing.T) {
 	if _, handled, err := parsePackageArgs([]string{"file.txt"}); handled || err != nil {
 		t.Errorf("ordinary args should not be handled: handled=%v err=%v", handled, err)
 	}
-	if got := packageLDFlags("windows"); got != "-s -w -H windowsgui" {
-		t.Errorf("windows ldflags = %q, want -s -w -H windowsgui", got)
+	if got := packageLDFlags("windows"); got != "-s -w -buildid= -H windowsgui" {
+		t.Errorf("windows ldflags = %q, want -s -w -buildid= -H windowsgui", got)
 	}
 	for _, goos := range []string{"linux", "darwin"} {
-		if got := packageLDFlags(goos); got != "-s -w" {
-			t.Errorf("%s ldflags = %q, want -s -w", goos, got)
+		if got := packageLDFlags(goos); got != "-s -w -buildid=" {
+			t.Errorf("%s ldflags = %q, want -s -w -buildid=", goos, got)
 		}
 	}
 }

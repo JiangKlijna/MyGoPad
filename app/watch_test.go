@@ -99,11 +99,11 @@ func TestTailModeRemoved(t *testing.T) {
 		t.Fatal("view.tail command should be removed")
 	}
 	tt := ui.NewTester(a.view, 1360, 860)
-	if err := tt.Click("View"); err != nil {
+	if err := tt.Click("Tool"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
 	if tt.HasExactText("Tail") {
-		t.Errorf("View ribbon still shows Tail: %q", tt.Texts())
+		t.Errorf("Tool ribbon still shows Tail: %q", tt.Texts())
 	}
 }

@@ -180,7 +180,7 @@ func (a *App) settingsDialog() {
 					row("Wrap guide column (0 = off)", func() {
 						numberSetting("Wrap guide column", wrapGuide, 0, 240, 10, nil)
 					})
-					ui.Text("Word wrap, line numbers, whitespace, Auto Braces, Autocomplete and Load Session are toggled in View → Show.").
+					ui.Text("Word wrap, line numbers, whitespace, Auto Braces, Autocomplete and Load Session are toggled in Tool → Show.").
 						Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.LineHeight(1.35))
 				})
 				section("Spell check", func() {
@@ -193,7 +193,7 @@ func (a *App) settingsDialog() {
 						ui.Checkbox(spellUpper, "Check words with uppercase letters").Label("Check words with uppercase letters")
 						ui.Checkbox(spellAll, "Check all words (including code)").Label("Check all words (including code)")
 					})
-					ui.Text("Turn Spell Check on or off from View → Tools → Spelling (or the command palette).").
+					ui.Text("Turn Spell Check on or off from Tool → Tools → Spelling (or the command palette).").
 						Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.LineHeight(1.35))
 				})
 				section("Files and session", func() {
@@ -226,7 +226,7 @@ func (a *App) settingsDialog() {
 							}).Label("Default line ending").Style(s.Width(190))
 						})
 					})
-					ui.Text("Theme and Light/Dark are in View → Appearance; file tree width is dragged on its divider; session restore is View → Show → Load Session.").
+					ui.Text("Theme and Light/Dark are in Tool → Appearance; file tree width is dragged on its divider; session restore is Tool → Show → Load Session.").
 						Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.LineHeight(1.35))
 				})
 			})

@@ -26,7 +26,7 @@ func (a *App) overlays() {
 	a.snippetManagerDialog()
 	a.styleConfigDialog()
 	a.printPreviewDialog()
-	a.customCommandsDialog()
+	a.pluginManagerDialog()
 	a.shortcutEditorDialog()
 
 	items := ui.NewMemoFunc(func() []command.Item {

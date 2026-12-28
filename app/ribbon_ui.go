@@ -79,7 +79,7 @@ type ribbonMetrics struct {
 
 // ribbonMetricsCatalog holds the three presets. Small matches the original
 // compact ribbon; Default enlarges buttons, icons, text and row height while
-// tightening horizontal padding so the Edit ribbon still fits 1360px; Large
+// tightening horizontal padding so the Main ribbon still fits 1360px; Large
 // is larger still.
 var ribbonMetricsCatalog = map[string]ribbonMetrics{
 	ribbonSizeSmall: {
@@ -272,7 +272,7 @@ func (a *App) ribQAT(label string, ic *ui.SVG, fn func()) ui.Element {
 	})
 }
 
-// ribbonTabButton makes one of the Edit / View ribbon tabs. Clicking the
+// ribbonTabButton makes one of the Main / Tool ribbon tabs. Clicking the
 // already selected tab collapses or expands the ribbon body; choosing the
 // other tab switches to it and expands the body.
 func (a *App) ribbonTabButton(index int, label string) ui.Element {

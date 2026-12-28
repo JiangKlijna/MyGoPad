@@ -216,7 +216,7 @@ func (a *App) commandDefs() []cmdDef {
 		{ID: "tools.spellCheckUpper", Group: "Tools", Title: "Check Words with Uppercase Letters", Keywords: "spelling uppercase caps acronyms", Run: a.toggleSpellCheckUpper},
 		{ID: "tools.styleConfigurator", Group: "Tools", Title: "Style Configurator…", Keywords: "colors syntax theme token keyword comment string", Run: a.openStyleConfigurator},
 		{ID: "tools.snippets", Group: "Tools", Title: "Snippet Manager…", Keywords: "completion template user snippet", Run: a.openSnippetManager},
-		{ID: "tools.customCommands", Group: "Tools", Title: "Custom Commands…", Keywords: "shell external tool run command", Run: a.openCustomCommands},
+		{ID: "tools.plugins", Group: "Tools", Title: "Plugin Manager", Keywords: "plugin plugins manager configure extensions javascript otto command", Run: a.openPluginManager},
 		{ID: "tools.shortcuts", Group: "Tools", Title: "Keyboard Shortcuts…", Keywords: "key binding keybinding override hotkey", Run: a.openShortcutEditor},
 		{ID: "tools.registerContextMenu", Group: "Tools", Title: "Register Explorer Context Menu", Keywords: "explorer shell context menu windows integration register open with", Run: a.registerShellMenu, Enabled: func() bool {
 			return a.shellMenuSupported != nil && a.shellMenuSupported()
@@ -265,13 +265,13 @@ func (a *App) commandDefs() []cmdDef {
 			Run: func() { a.setLanguageActive(n) }, Enabled: hasDoc,
 		})
 	}
-	for _, c := range a.cfg.CustomCommands {
-		c := c
+	for _, p := range a.plugins {
+		p := p
 		defs = append(defs, cmdDef{
-			ID: "custom:" + c.Name, Group: "Custom", Title: c.Name,
-			Keywords: "custom command shell run " + strings.ToLower(c.Name),
-			Shortcut: parseBinding(c.Shortcut),
-			Run:      func() { a.runCustomCommand(c) },
+			ID: "plugin:" + p.ID, Group: "Plugins", Title: p.Name,
+			Keywords: "plugin " + strings.ToLower(p.Name+" "+p.Description+" "+p.Icon),
+			Shortcut: parseBinding(p.Shortcut),
+			Run:      func() { a.runPlugin(p) },
 		})
 	}
 	return defs

@@ -266,7 +266,7 @@ func runPackage(opts packageOptions) error {
 		}
 		env := withEnv(os.Environ(), "GOOS", t.GOOS, "GOARCH", t.GOARCH, "CGO_ENABLED", "0")
 		outPath := filepath.Join(absOut, t.fileName())
-		cmd := exec.Command(goBin, "build", "-trimpath", "-ldflags", packageLDFlags(t.GOOS), "-o", outPath, ".")
+		cmd := exec.Command(goBin, "build", "-trimpath", "-buildvcs=false", "-gcflags=all=-l", "-ldflags", packageLDFlags(t.GOOS), "-o", outPath, ".")
 		cmd.Dir = staging
 		cmd.Env = env
 		if output, err := cmd.CombinedOutput(); err != nil {
@@ -279,13 +279,14 @@ func runPackage(opts packageOptions) error {
 }
 
 // packageLDFlags returns the linker flags for target GOOS: stripped symbols
-// everywhere, and the Windows GUI subsystem (-H windowsgui) so no console
-// window appears when launching the packaged exe.
+// everywhere, an empty build id, and the Windows GUI subsystem (-H windowsgui)
+// so no console window appears when launching the packaged exe. Packaging also
+// disables inlining (-gcflags=all=-l) to keep every binary under 25 MiB.
 func packageLDFlags(goos string) string {
 	if goos == "windows" {
-		return "-s -w -H windowsgui"
+		return "-s -w -buildid= -H windowsgui"
 	}
-	return "-s -w"
+	return "-s -w -buildid="
 }
 
 // prepareWindowsResource compiles the .rc with windres into a Go .syso file

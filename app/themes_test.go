@@ -319,7 +319,7 @@ func TestThemeGalleryFamilyVariantsAndPersistence(t *testing.T) {
 		t.Fatalf("default theme = %q/%q, want mygopad/system", a.cfg.Theme, a.cfg.ThemeVariant)
 	}
 
-	if err := tt.Click("View"); err != nil {
+	if err := tt.Click("Tool"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -335,7 +335,7 @@ func TestThemeGalleryFamilyVariantsAndPersistence(t *testing.T) {
 	}
 	for _, gone := range []string{"System", "All Themes", "VS Code Dark+", "Eclipse", "Eclipse Light", "Eclipse Dark", "IDEA Light", "Darcula"} {
 		if _, ok := tt.Find(gone); ok {
-			t.Errorf("View ribbon should not show the non-base theme button %q", gone)
+			t.Errorf("Tool ribbon should not show the non-base theme button %q", gone)
 		}
 	}
 	// Light/Dark switch the current family's appearance.
@@ -356,7 +356,7 @@ func TestThemeGalleryFamilyVariantsAndPersistence(t *testing.T) {
 
 	// Open the gallery: five families, each with Light and Dark cards.
 	if err := tt.Click("Themes"); err != nil {
-		t.Fatalf("open Theme Gallery from View ribbon: %v", err)
+		t.Fatalf("open Theme Gallery from Tool ribbon: %v", err)
 	}
 	tt.Frame()
 	if !a.themeGalleryOpen.Peek() || !tt.HasText("Theme Gallery") {
@@ -530,7 +530,7 @@ func TestThemeGalleryFamilyVariantsAndPersistence(t *testing.T) {
 	a.themeGalleryOpen.Set(false)
 	tt.Frame()
 
-	// Settings no longer duplicates theme selection (it lives in View →
+	// Settings no longer duplicates theme selection (it lives in Tool →
 	// Appearance / Theme Gallery); family + appearance commands persist the
 	// Solarized + Dark pair.
 	if !a.runCommand("view.theme.solarized") || !a.runCommand("view.themeDark") {

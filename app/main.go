@@ -170,7 +170,7 @@ func platformLaunchConsole(dir string) error {
 
 // platformRunShell runs a shell command line in dir (the active file's
 // folder, or the process's working directory when dir is empty). It is used
-// by custom commands and by a user-configured print command.
+// by plugins and by a user-configured print command.
 func platformRunShell(command, dir string) error {
 	var cmd *exec.Cmd
 	if runtime.GOOS == "windows" {

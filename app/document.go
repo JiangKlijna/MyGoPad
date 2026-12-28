@@ -54,6 +54,7 @@ type Document struct {
 	scrollRestorePending bool
 	scrollRestoreY       float64
 	scrollRestoreX       float32
+	altDrag              altDragState // active Alt+drag column selection gesture
 	compVer              uint64
 	compItems            []editor.Completion
 	offEdit              func()

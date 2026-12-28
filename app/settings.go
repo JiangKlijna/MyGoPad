@@ -63,9 +63,18 @@ type Settings struct {
 	PrintPageMarginRight  int `json:"printPageMarginRight"`
 	PrintPageMarginBottom int `json:"printPageMarginBottom"`
 
-	// User custom commands and shortcut overrides.
+	// Legacy custom commands (migrated to JavaScript plugins on startup)
+	// and shortcut overrides.
 	CustomCommands []CustomCommand   `json:"customCommands,omitempty"`
 	KeyBindings    map[string]string `json:"keyBindings,omitempty"`
+}
+
+// CustomCommand is the legacy user-defined command line stored by older
+// versions. newApp migrates each one into a JavaScript plugin.
+type CustomCommand struct {
+	Name     string `json:"name"`
+	Command  string `json:"command"`
+	Shortcut string `json:"shortcut,omitempty"`
 }
 
 // defaultSettings returns the defaults of a fresh installation.

@@ -73,7 +73,9 @@ func TestLanguageDetection(t *testing.T) {
 		{"Dockerfile", "Dockerfile"},
 		{"Makefile", "Makefile"},
 		{"notes.unknown", ""},
-		{"plain.txt", ""},
+		// Plain .txt files use the Log highlighting (date/level/number colors).
+		{"plain.txt", "Log"},
+		{"app.log", "Log"},
 	}
 	for _, tc := range cases {
 		lang := languageForFile(tc.file, "")

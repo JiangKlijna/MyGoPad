@@ -76,13 +76,13 @@ func TestRibbonIconsAreColorful(t *testing.T) {
 }
 
 // TestRibbonToggleCheckedStates verifies that toggle buttons expose a real
-// checked state in the merged Main/View ribbon.
+// checked state in the merged Main/Tool ribbon.
 func TestRibbonToggleCheckedStates(t *testing.T) {
 	a := newTestApp(t)
 	a.newUntitled()
 	tt := ui.NewTester(a.view, 1360, 860)
 
-	if err := tt.Click("View"); err != nil {
+	if err := tt.Click("Tool"); err != nil {
 		t.Fatal(err)
 	}
 	// File tree defaults to open and is checked.
@@ -138,7 +138,8 @@ func TestRibbonToggleCheckedStates(t *testing.T) {
 		t.Errorf("Read-only should be unchecked again: doc=%v checked=%v", a.active.Peek().ReadOnly, tt.Checked("Read-only"))
 	}
 
-	// Spell checking is off by default and the Spelling toggle reflects it.
+	// Spell checking lives in Tool → Tools, is off by default and its toggle
+	// reflects the state.
 	if tt.Checked("Spelling") {
 		t.Error("Spelling should be unchecked by default")
 	}
@@ -167,7 +168,7 @@ func TestRibbonToggleCheckedStates(t *testing.T) {
 	}
 	for _, gone := range []string{"System", "All Themes", "VS Code Dark+", "Eclipse", "Eclipse Light", "Eclipse Dark", "IDEA Light", "Darcula"} {
 		if _, ok := tt.Find(gone); ok {
-			t.Errorf("View ribbon should not show the theme button %q", gone)
+			t.Errorf("Tool ribbon should not show the theme button %q", gone)
 		}
 	}
 	if err := tt.Click("Dark"); err != nil {
@@ -185,7 +186,7 @@ func TestRibbonToggleCheckedStates(t *testing.T) {
 		t.Errorf("Light quick toggle: cfg=%q/%q light=%v dark=%v", a.cfg.Theme, a.cfg.ThemeVariant, tt.Checked("Light"), tt.Checked("Dark"))
 	}
 	if err := tt.Click("Themes"); err != nil {
-		t.Fatalf("open Theme Gallery from View ribbon: %v", err)
+		t.Fatalf("open Theme Gallery from Tool ribbon: %v", err)
 	}
 	tt.Frame()
 	if !a.themeGalleryOpen.Peek() || !tt.HasText("Theme Gallery") {
@@ -240,16 +241,17 @@ func TestCompactRibbonFitsWidth(t *testing.T) {
 			}
 		}
 	}
-	checkVisible("Edit", "File", "Editing", "Search", "Go To & Bookmarks", "Format", "Code & Encoding",
+	checkVisible("Main", "File", "Editing", "Search", "Go To & Bookmarks", "Format", "Code & Encoding",
 		"Line Endings", "Convert to", "History", "No Empty Lines", "Brace Match", "Syntax")
-	if err := tt.Click("View"); err != nil {
+	if err := tt.Click("Tool"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	checkVisible("View", "Show", "Zoom", "Print", "Appearance", "Ribbon", "Tools",
-		"Print Preview", "GC", "Light", "Dark", "Themes", "Small", "Default", "Large", "Settings", "About")
+	checkVisible("Tool", "Show", "Zoom", "Print", "Appearance", "Ribbon", "Tools", "Plugins",
+		"Print Preview", "Light", "Dark", "Themes", "Small", "Default", "Large", "Plugin Manager", "Format JSON", "Date", "Public IP",
+		"Full Screen", "Console", "Explorer", "Spelling", "Snippets", "Style Colors", "Shortcuts", "GC", "Settings", "About")
 	if _, ok := tt.Find("Regex Capture"); ok {
-		t.Error("View ribbon still duplicates Regex Capture from Edit→Search")
+		t.Error("Tool ribbon still duplicates Regex Capture from Edit→Search")
 	}
 }
 
@@ -257,7 +259,7 @@ func TestCompactRibbonFitsWidth(t *testing.T) {
 // Default (the new default, roomier than the original compact ribbon), Small
 // (the original compact size) and Large. Switching size rebuilds the top bar,
 // tabs and command buttons with the selected metrics, persists ribbonSize, is
-// available from the View ribbon and commands, and every size still fits the
+// available from the Tool ribbon and commands, and every size still fits the
 // default 1360px window.
 func TestRibbonSizesDefaultSmallLarge(t *testing.T) {
 	a := newTestApp(t)
@@ -273,9 +275,9 @@ func TestRibbonSizesDefaultSmallLarge(t *testing.T) {
 
 	tabBox := func() ui.Rect {
 		t.Helper()
-		b, ok := tt.Find("Ribbon tab: Edit")
+		b, ok := tt.Find("Ribbon tab: Main")
 		if !ok {
-			t.Fatal("Edit ribbon tab not found")
+			t.Fatal("Main ribbon tab not found")
 		}
 		return b
 	}
@@ -300,14 +302,14 @@ func TestRibbonSizesDefaultSmallLarge(t *testing.T) {
 		t.Errorf("chip heights are not small < default < large: %v < %v < %v", ribbonMetricsFor(ribbonSizeSmall).chipHeight, def.chipHeight, ribbonMetricsFor(ribbonSizeLarge).chipHeight)
 	}
 
-	// View → Ribbon exposes Small / Default / Large with the current size checked.
-	if err := tt.Click("View"); err != nil {
+	// Tool → Ribbon exposes Small / Default / Large with the current size checked.
+	if err := tt.Click("Tool"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
 	for _, label := range []string{"Ribbon", "Small", "Default", "Large"} {
 		if _, ok := tt.Find(label); !ok {
-			t.Fatalf("View ribbon missing %q", label)
+			t.Fatalf("Tool ribbon missing %q", label)
 		}
 	}
 	if !tt.Checked("Default") || tt.Checked("Small") || tt.Checked("Large") {
@@ -334,7 +336,7 @@ func TestRibbonSizesDefaultSmallLarge(t *testing.T) {
 	}
 
 	// Large enlarges tabs and chips further and persists; the still-active
-	// View tab stays selected across the rebuild.
+	// Tool tab stays selected across the rebuild.
 	if err := tt.Click("Large"); err != nil {
 		t.Fatal(err)
 	}
@@ -353,7 +355,7 @@ func TestRibbonSizesDefaultSmallLarge(t *testing.T) {
 		t.Errorf("large ribbon chip height = %v, want %v", got, ribbonMetricsFor(ribbonSizeLarge).chipHeight)
 	}
 	if !tt.HasText("Appearance") {
-		t.Error("View ribbon collapsed after switching to Large")
+		t.Error("Tool ribbon collapsed after switching to Large")
 	}
 
 	// Every size fits the default 1360px window on the widest (Edit) tab.
@@ -366,7 +368,7 @@ func TestRibbonSizesDefaultSmallLarge(t *testing.T) {
 		if a.cfg.RibbonSize != size || loadSettings(a.configDir).RibbonSize != size {
 			t.Errorf("command %s: cfg=%q saved=%q", size, a.cfg.RibbonSize, loadSettings(a.configDir).RibbonSize)
 		}
-		// Make sure we are on the Edit tab, expanded.
+		// Make sure we are on the Main tab, expanded.
 		if a.ribbonTab.Peek() != 0 || a.ribbonCollapsed.Peek() {
 			a.ribbonTab.Set(0)
 			a.ribbonCollapsed.Set(false)
@@ -374,7 +376,7 @@ func TestRibbonSizesDefaultSmallLarge(t *testing.T) {
 		}
 		syntax := chipBox("Syntax")
 		if syntax.X+syntax.W > 1360 {
-			t.Errorf("Edit ribbon overflows 1360px at size %s: Syntax right=%.1f", size, syntax.X+syntax.W)
+			t.Errorf("Main ribbon overflows 1360px at size %s: Syntax right=%.1f", size, syntax.X+syntax.W)
 		}
 	}
 	if a.cfg.RibbonSize != ribbonSizeLarge {
@@ -382,7 +384,7 @@ func TestRibbonSizesDefaultSmallLarge(t *testing.T) {
 	}
 }
 
-// TestEditRibbonLayoutAdjustments checks the revised Edit ribbon: File 2×3
+// TestEditRibbonLayoutAdjustments checks the revised Main ribbon: File 2×3
 // without Close, Editing without Properties with History at the last column's
 // bottom, paired Search rows, Summary moved to the status bar, symmetric
 // Format pairs, and group titles aligned to the ribbon's bottom edge.
@@ -588,16 +590,16 @@ func TestEditRibbonLayoutAdjustments(t *testing.T) {
 			t.Errorf("%s group labels too high (y=%.1f), want pinned to ribbon bottom", tab, ys[0])
 		}
 	}
-	checkBottom("Edit", "Editing", "Search", "Go To & Bookmarks", "Format", "Code & Encoding")
-	if err := tt.Click("View"); err != nil {
+	checkBottom("Main", "Editing", "Search", "Go To & Bookmarks", "Format", "Code & Encoding")
+	if err := tt.Click("Tool"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
 	// ("Print" is skipped because the Print button has the same name as its group title.)
-	checkBottom("View", "Show", "Zoom", "Appearance", "Tools")
+	checkBottom("Tool", "Show", "Zoom", "Appearance", "Ribbon", "Tools", "Plugins")
 }
 
-// TestViewRibbonCleanupAndTabListButton verifies the revised View tab and the
+// TestViewRibbonCleanupAndTabListButton verifies the revised Tool tab and the
 // Tab List button moved to the left edge of the file tab bar.
 func TestViewRibbonCleanupAndTabListButton(t *testing.T) {
 	a := newTestApp(t)
@@ -627,23 +629,23 @@ func TestViewRibbonCleanupAndTabListButton(t *testing.T) {
 	}
 	tt.Frame()
 
-	if err := tt.Click("View"); err != nil {
+	if err := tt.Click("Tool"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
 	for _, gone := range []string{"Tail", "Page Setup", "Load as", "Convert to", "Find File", "Find in Files", "Close All", "Reload", "Line Endings", "Syntax", "Encoding & Syntax", "Regex Capture"} {
 		if tt.HasExactText(gone) {
-			t.Errorf("View ribbon still shows %q: %q", gone, tt.Texts())
+			t.Errorf("Tool ribbon still shows %q: %q", gone, tt.Texts())
 		}
 	}
-	// Tab List now lives only in the tab bar, not in the View ribbon.
+	// Tab List now lives only in the tab bar, not in the Tool ribbon.
 	if _, ok := tt.Find("Tab List"); !ok {
-		t.Error("Tab List button disappeared from the tab bar on the View tab")
+		t.Error("Tab List button disappeared from the tab bar on the Tool tab")
 	}
 	// Zoom and Print are separate groups; Print contains Print Preview.
 	for _, label := range []string{"Zoom", "Print"} {
 		if _, ok := tt.Find(label); !ok {
-			t.Errorf("View ribbon missing %q group", label)
+			t.Errorf("Tool ribbon missing %q group", label)
 		}
 	}
 	zoomIn, _ := tt.Find("Zoom In")
@@ -662,10 +664,10 @@ func TestViewRibbonCleanupAndTabListButton(t *testing.T) {
 	if !ok1 || !ok2 || !ok3 || p1.X != p2.X || p1.X != p3.X || !(p1.Y < p2.Y && p2.Y < p3.Y) {
 		t.Errorf("Print group layout unexpected: print=%v now=%v preview=%v", p1, p2, p3)
 	}
-	// Full Screen moved from Show to Tools.
+	// Tools (Full Screen, GC, Settings, About…) live on the Tool ribbon after Zoom.
 	full, okFull := tt.Find("Full Screen")
-	zoom, _ := tt.Find("Zoom")
-	if !okFull || full.X <= zoom.X {
+	zoomGroup, _ := tt.Find("Zoom")
+	if !okFull || full.X <= zoomGroup.X {
 		t.Errorf("Full Screen box %+v is not in the Tools area", full)
 	}
 	// Default-on Show toggles are sorted above default-off toggles.
@@ -693,9 +695,25 @@ func TestViewRibbonCleanupAndTabListButton(t *testing.T) {
 	if maxOnY >= minOffY {
 		t.Errorf("default-on Show toggles y=%.1f are not all above default-off toggles y=%.1f", maxOnY, minOffY)
 	}
+	// Tools and Plugins are on the Tool ribbon, with Plugins last.
+	if _, ok := tt.Find("Settings"); !ok {
+		t.Error("Tool ribbon missing Settings")
+	}
+	for _, want := range []string{"Format JSON", "Date", "Public IP"} {
+		if _, ok := tt.Find(want); !ok {
+			t.Errorf("Tool ribbon missing default plugin %q", want)
+		}
+	}
+	toolsLabel, okTools := tt.Find("Tools")
+	pluginsLabel, okPlug := tt.Find("Plugins")
+	if !okTools || !okPlug || pluginsLabel.X <= toolsLabel.X {
+		t.Errorf("Plugins group %+v is not after Tools group %+v", pluginsLabel, toolsLabel)
+	}
+	if full.X >= pluginsLabel.X {
+		t.Errorf("Full Screen box %+v is not before the Plugins group %+v", full, pluginsLabel)
+	}
 	// About is the last Tools button in the last column, below GC; Settings is
-	// between them (its label is shared with the top-bar gear, so the gap is
-	// checked instead of looking Settings up by name).
+	// between them.
 	about, okA := tt.Find("About")
 	gc, okG := tt.Find("GC")
 	if !okA || !okG {
@@ -714,7 +732,7 @@ func TestLanguageDialogSelectsLanguage(t *testing.T) {
 	tt := ui.NewTester(a.view, 1360, 860)
 
 	if err := tt.Click("Syntax"); err != nil {
-		t.Fatalf("open Language dialog from Edit ribbon: %v", err)
+		t.Fatalf("open Language dialog from Main ribbon: %v", err)
 	}
 	tt.Frame()
 	if !a.langOpen.Peek() || !tt.HasText("Select Language") {
@@ -763,7 +781,7 @@ func TestGCToolAndCloseTriggersGC(t *testing.T) {
 	d2 := a.newUntitled()
 	tt := ui.NewTester(a.view, 1360, 860)
 
-	if err := tt.Click("View"); err != nil {
+	if err := tt.Click("Tool"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -838,7 +856,7 @@ func TestTabCloseButtonPromptsForDirtyDocument(t *testing.T) {
 
 // TestRibbonTabClickCollapsesAndTopBarIsMinimal checks the new top bar: the
 // duplicate quick-access buttons and theme shortcut are gone, the first tab
-// is Edit, and clicking the active Edit/View tab hides or shows the ribbon
+// is Edit, and clicking the active Edit/Tool tab hides or shows the ribbon
 // body.
 func TestRibbonTabClickCollapsesAndTopBarIsMinimal(t *testing.T) {
 	a := newTestApp(t)
@@ -856,33 +874,33 @@ func TestRibbonTabClickCollapsesAndTopBarIsMinimal(t *testing.T) {
 	for _, label := range []string{"New", "Open", "Save", "Undo", "Redo"} {
 		box, ok := tt.Find(label)
 		if !ok {
-			t.Errorf("%q not found in the Edit ribbon", label)
+			t.Errorf("%q not found in the Main ribbon", label)
 			continue
 		}
 		if box.Y < 40 {
 			t.Errorf("%q is still in the top bar at y=%.1f", label, box.Y)
 		}
 	}
-	if !tt.Checked("Ribbon tab: Edit") {
-		t.Fatal("Edit tab should start selected")
+	if !tt.Checked("Ribbon tab: Main") {
+		t.Fatal("Main tab should start selected")
 	}
 
-	// Clicking the active Edit tab collapses the ribbon; the tab stays
+	// Clicking the active Main tab collapses the ribbon; the tab stays
 	// selected and clicking it again brings the ribbon back.
-	if err := tt.Click("Edit"); err != nil {
+	if err := tt.Click("Main"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
 	if !a.ribbonCollapsed.Peek() {
-		t.Fatal("clicking active Edit tab did not collapse the ribbon")
+		t.Fatal("clicking active Main tab did not collapse the ribbon")
 	}
 	if tt.HasText("Format") {
 		t.Errorf("ribbon body still visible after collapse: %q", tt.Texts())
 	}
-	if tt.Checked("Ribbon tab: Edit") {
-		t.Error("Edit tab should not look selected while the ribbon is hidden")
+	if tt.Checked("Ribbon tab: Main") {
+		t.Error("Main tab should not look selected while the ribbon is hidden")
 	}
-	if err := tt.Click("Edit"); err != nil {
+	if err := tt.Click("Main"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -892,28 +910,28 @@ func TestRibbonTabClickCollapsesAndTopBarIsMinimal(t *testing.T) {
 
 	// Switching to View while expanded shows View; clicking it again hides it;
 	// clicking Edit while hidden switches to Edit and expands it.
-	if err := tt.Click("View"); err != nil {
+	if err := tt.Click("Tool"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
 	if a.ribbonCollapsed.Peek() || !tt.HasText("Appearance") {
-		t.Fatal("View tab did not expand the View ribbon")
+		t.Fatal("Tool tab did not expand the Tool ribbon")
 	}
-	if err := tt.Click("View"); err != nil {
+	if err := tt.Click("Tool"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
 	if !a.ribbonCollapsed.Peek() || tt.HasText("Appearance") {
-		t.Error("clicking active View tab did not collapse the ribbon")
+		t.Error("clicking active Tool tab did not collapse the ribbon")
 	}
-	if tt.Checked("Ribbon tab: View") || tt.Checked("Ribbon tab: Edit") {
+	if tt.Checked("Ribbon tab: Tool") || tt.Checked("Ribbon tab: Main") {
 		t.Error("no ribbon tab should look selected while the ribbon is hidden")
 	}
-	if err := tt.Click("Edit"); err != nil {
+	if err := tt.Click("Main"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if a.ribbonCollapsed.Peek() || !tt.HasText("Format") || !tt.Checked("Ribbon tab: Edit") {
+	if a.ribbonCollapsed.Peek() || !tt.HasText("Format") || !tt.Checked("Ribbon tab: Main") {
 		t.Errorf("clicking Edit while collapsed did not switch and expand: collapsed=%v", a.ribbonCollapsed.Peek())
 	}
 }

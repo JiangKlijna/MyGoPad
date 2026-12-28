@@ -53,7 +53,7 @@ func (a *App) view() {
 	ui.Effect(func() {
 		applyUITheme(ctx, a.themeSig.Get())
 	})
-	// Window shortcuts re-register whenever custom commands or key bindings
+	// Window shortcuts re-register whenever plugins or key bindings
 	// change: keyVersion is bumped by notifyBindingChange.
 	ui.Dynamic(func() {
 		a.keyVersion.Get()

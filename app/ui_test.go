@@ -13,6 +13,9 @@ func TestSettingsDialogAppliesAndPersists(t *testing.T) {
 	d := a.newUntitled()
 	tt := ui.NewTester(a.view, 1360, 860)
 
+	if err := tt.Click("Tool"); err != nil {
+		t.Fatalf("click Tool tab: %v", err)
+	}
 	if err := tt.Click("Settings"); err != nil {
 		t.Fatalf("open Settings: %v", err)
 	}
@@ -403,7 +406,7 @@ func TestRibbonButtonsDriveTheEditor(t *testing.T) {
 	if got := d.Buf.String(); got != "hello\nhello\n" {
 		t.Fatalf("Uncomment command produced %q, want the original text", got)
 	}
-	if err := tt.Click("View"); err != nil {
+	if err := tt.Click("Tool"); err != nil {
 		t.Fatal(err)
 	}
 	if err := tt.Click("Word Wrap"); err != nil {

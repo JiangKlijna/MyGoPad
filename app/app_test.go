@@ -65,21 +65,21 @@ func TestRibbonTabsAndDialogsOpen(t *testing.T) {
 	tt := ui.NewTester(a.view, 1360, 860)
 
 	// The merged file/edit ribbon is labeled Edit: editing and formatting
-	// groups appear with the file groups, alongside the View tab.
+	// groups appear with the file groups, alongside the Tool tab.
 	if !tt.HasText("Format") || !tt.HasText("Editing") {
-		t.Fatalf("merged Edit ribbon did not show edit groups: %q", tt.Texts())
+		t.Fatalf("merged Main ribbon did not show edit groups: %q", tt.Texts())
 	}
-	if !tt.HasText("Edit") || !tt.HasText("View") {
-		t.Fatalf("Edit and View ribbon tabs missing: %q", tt.Texts())
+	if !tt.HasText("Main") || !tt.HasText("Tool") {
+		t.Fatalf("Edit and Tool ribbon tabs missing: %q", tt.Texts())
 	}
-	if err := tt.Click("View"); err != nil {
-		t.Fatalf("click View ribbon tab: %v", err)
+	if err := tt.Click("Tool"); err != nil {
+		t.Fatalf("click Tool ribbon tab: %v", err)
 	}
 	if !tt.HasText("Appearance") {
-		t.Fatalf("View ribbon did not show: %q", tt.Texts())
+		t.Fatalf("Tool ribbon did not show: %q", tt.Texts())
 	}
-	if err := tt.Click("Edit"); err != nil {
-		t.Fatalf("click Edit ribbon tab: %v", err)
+	if err := tt.Click("Main"); err != nil {
+		t.Fatalf("click Main ribbon tab: %v", err)
 	}
 	if err := tt.Click("Go to Line"); err != nil {
 		t.Fatalf("click Go to Line: %v", err)

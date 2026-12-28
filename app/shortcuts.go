@@ -140,7 +140,7 @@ func parseBinding(accel string) ui.KeyShortcut {
 
 // effectiveAppShortcuts returns the shortcuts that are active right now:
 // built-in defaults not replaced by a user override, user overrides, and
-// custom command shortcuts.
+// plugin shortcuts.
 func (a *App) effectiveAppShortcuts() []appShortcutSpec {
 	seen := map[ui.KeyShortcut]bool{}
 	var out []appShortcutSpec
@@ -171,13 +171,13 @@ func (a *App) effectiveAppShortcuts() []appShortcutSpec {
 		cmdID := id
 		add(appShortcutSpec{ID: cmdID, Mods: k.Mods, Key: k.Key, Run: func() { a.runCommand(cmdID) }})
 	}
-	for _, c := range a.cfg.CustomCommands {
-		k := parseBinding(c.Shortcut)
+	for _, p := range a.plugins {
+		k := parseBinding(p.Shortcut)
 		if k.IsZero() {
 			continue
 		}
-		cmd := c
-		add(appShortcutSpec{ID: "custom:" + cmd.Name, Mods: k.Mods, Key: k.Key, Run: func() { a.runCustomCommand(cmd) }})
+		pl := p
+		add(appShortcutSpec{ID: "plugin:" + pl.ID, Mods: k.Mods, Key: k.Key, Run: func() { a.runPlugin(pl) }})
 	}
 	return out
 }
@@ -274,7 +274,7 @@ func (a *App) editorBindings() []editor.Binding {
 }
 
 // notifyBindingChange makes the view rebuild its window shortcuts after
-// custom commands or key bindings change. Editor bindings are refreshed by
+// plugins or key bindings change. Editor bindings are refreshed by
 // applyAllOptions, which setSettings runs first.
 func (a *App) notifyBindingChange() {
 	if a.keyVersion == nil {

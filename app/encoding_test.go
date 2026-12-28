@@ -102,6 +102,66 @@ func TestDetectBOMlessUTF16AndFallback(t *testing.T) {
 	}
 }
 
+func TestDetectLegacyCJKEncodings(t *testing.T) {
+	cases := []struct {
+		name string
+		enc  string
+		text string
+	}{
+		{"gbk", EncGBK, "中文编码测试\r\n第二行：你好，世界！\r\n"},
+		{"gbk-code", EncGBK, "package main\n\n// 你好，世界\nfunc main() {}\n"},
+		{"big5", EncBig5, "繁體中文測試\r\n"},
+		{"shift-jis", EncShiftJIS, "日本語のテスト\r\n"},
+		{"euc-jp", EncEUCJP, "日本語のテスト\r\n"},
+		{"euc-kr", EncEUCKR, "한국어 테스트\r\n"},
+	}
+	for _, tc := range cases {
+		b, err := encodeWithEncoding(tc.text, tc.enc)
+		if err != nil {
+			t.Fatalf("%s encode: %v", tc.name, err)
+		}
+		if got := detectEncoding(b, ""); got != tc.enc {
+			t.Errorf("%s detected as %s, want %s", tc.name, got, tc.enc)
+		}
+		if got := detectEncoding(b, EncUTF8); got != tc.enc {
+			t.Errorf("%s with UTF-8 default detected as %s, want %s", tc.name, got, tc.enc)
+		}
+	}
+	// Western text with a few accented letters is still Windows-1252.
+	for _, data := range [][]byte{
+		[]byte("caf\xe9\r\n"),
+		[]byte("na\xefve r\xe9sum\xe9\r\n"),
+		[]byte("Gr\xfc\xdfe aus M\xfcnchen\r\n"),
+	} {
+		if got := detectEncoding(data, ""); got != EncANSI {
+			t.Errorf("Western data %q detected as %s, want %s", data, got, EncANSI)
+		}
+	}
+}
+
+func TestOpenGBKFileAutoDetectsEncoding(t *testing.T) {
+	a := newTestApp(t)
+	path := filepath.Join(t.TempDir(), "gbk.txt")
+	want := "第一行：中文\r\n第二行：测试\r\n"
+	raw, err := encodeWithEncoding(want, EncGBK)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	d, err := a.openPath(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Encoding != EncGBK {
+		t.Fatalf("encoding = %s, want %s", d.Encoding, EncGBK)
+	}
+	if got := d.Buf.String(); got != "第一行：中文\n第二行：测试\n" {
+		t.Errorf("decoded text = %q", got)
+	}
+}
+
 func TestSaveAndLoadPreservesEncodingAndLineEndings(t *testing.T) {
 	a := newTestApp(t)
 	dir := t.TempDir()

@@ -72,7 +72,7 @@ func extraBowPadLanguages() []*editor.Language {
 		},
 		{
 			Name:        "Log",
-			Extensions:  []string{".log"},
+			Extensions:  []string{".log", ".txt"},
 			LineComment: "",
 			Tokenizer:   logTokenizer{},
 			Brackets:    nil,

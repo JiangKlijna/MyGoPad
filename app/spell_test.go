@@ -470,10 +470,10 @@ func TestSpellCheckSkipsCodeKeywordsAndUI(t *testing.T) {
 		t.Errorf("diagnostics = %+v, want only wrold", diags)
 	}
 
-	// Spell Check itself is toggled outside Settings (View → Tools → Spelling);
+	// Spell Check itself is toggled outside Settings (Tool → Tools → Spelling);
 	// Settings only configures the checker backend and its options.
 	tt := ui.NewTester(a.view, 1360, 860)
-	if err := tt.Click("View"); err != nil {
+	if err := tt.Click("Tool"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()

@@ -401,8 +401,8 @@ func TestStyleConfiguratorAppliesAndPersists(t *testing.T) {
 	}
 	tt := ui.NewTester(a.view, 1360, 860)
 
-	if err := tt.Click("View"); err != nil {
-		t.Fatalf("click View tab: %v", err)
+	if err := tt.Click("Tool"); err != nil {
+		t.Fatalf("click Tool tab: %v", err)
 	}
 	if err := tt.Click("Style Colors"); err != nil {
 		t.Fatalf("open Style Configurator: %v", err)

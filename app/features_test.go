@@ -344,8 +344,11 @@ func TestFoldingToggleAndLevels(t *testing.T) {
 		t.Errorf("Folding on not persisted")
 	}
 
-	// The Settings dialog exposes the same toggle.
+	// The Settings dialog (on the Tool tab) exposes the same toggle.
 	tt := ui.NewTester(a.view, 1360, 860)
+	if err := tt.Click("Tool"); err != nil {
+		t.Fatal(err)
+	}
 	if err := tt.Click("Settings"); err != nil {
 		t.Fatal(err)
 	}
@@ -418,8 +421,11 @@ func TestSpellCheckUppercaseAndCheckAllOptions(t *testing.T) {
 		t.Errorf("spell options not persisted: all=%v upper=%v", loaded.SpellCheckAll, loaded.SpellCheckUppercase)
 	}
 
-	// Settings exposes checkboxes for both options.
+	// Settings (on the Tool tab) exposes checkboxes for both options.
 	tt := ui.NewTester(a.view, 1360, 860)
+	if err := tt.Click("Tool"); err != nil {
+		t.Fatal(err)
+	}
 	if err := tt.Click("Settings"); err != nil {
 		t.Fatal(err)
 	}

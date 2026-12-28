@@ -10,7 +10,6 @@ import (
 
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
-	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
 
@@ -618,14 +617,9 @@ func (a *App) applyEditorOptions(d *Document) {
 	st.Theme = bowPadEditorThemeFor(cfg, d.Buf.Language())
 	st.Bindings = a.editorBindings()
 	// Ctrl + mouse wheel (Cmd + wheel on macOS) zooms the editor font instead
-	// of scrolling; a plain wheel keeps scrolling normally.
-	st.OnInput = func(ev editor.InputEvent) bool {
-		if ev.Kind != editor.InputScroll || ev.Mods&ui.Cmd == 0 || ev.DY == 0 {
-			return false
-		}
-		a.zoomByWheel(d, ev.DY)
-		return true
-	}
+	// of scrolling, and Alt + drag selects columns (Alt + click toggles a
+	// caret); a plain wheel keeps scrolling normally.
+	st.OnInput = a.editorOnInput(d)
 	if d.offEdit == nil {
 		a.wireDocument(d)
 	}

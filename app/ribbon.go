@@ -6,9 +6,9 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 )
 
-// ribbon renders the top bar: the merged Edit (file/edit) and View tabs, a
-// command-palette button and settings shortcut, with the selected tab's ribbon
-// below. Clicking the active tab again hides or shows the ribbon body.
+// ribbon renders the top bar: the Main and Tool tabs plus the command
+// palette button, with the selected tab's ribbon below. Clicking the active
+// tab again hides or shows the ribbon body.
 func (a *App) ribbon() {
 	// The ribbon is rebuilt when the ribbon size changes, so every control and
 	// icon is recreated with the selected size's metrics.
@@ -16,8 +16,8 @@ func (a *App) ribbon() {
 		m := a.ribbonMetrics()
 		ui.Column().Style(s.Width(s.Fill), s.NoShrink(true)).Children(func() {
 			ui.Row().Style(a.ribbonTopStyle()).Children(func() {
-				a.ribbonTabButton(0, "Edit")
-				a.ribbonTabButton(1, "View")
+				a.ribbonTabButton(0, "Main")
+				a.ribbonTabButton(1, "Tool")
 				ui.Box().Style(s.Grow(1))
 
 				ui.Button("").Label("Command Palette").Tooltip("Search every command (Ctrl+Shift+P)").Style(a.ribbonPaletteButtonStyle()).
@@ -26,13 +26,17 @@ func (a *App) ribbon() {
 					ui.Text("Commands").Style(s.FontSize(m.paletteFont))
 					ui.Text("Ctrl+Shift+P").Style(s.FontSize(max(7, m.paletteFont-1)), s.TextColor(s.Palette.TextMuted))
 				})
-				a.ribQAT("Settings", icSettings, func() { a.settingsOpen.Set(true) })
 			})
 			ui.Show(func() bool { return !a.ribbonCollapsed.Get() }, func() {
 				ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(s.Palette.Border))
 				ui.Box().Style(s.Width(s.Fill), s.Background(s.Palette.Surface)).Children(func() {
 					ui.Show(func() bool { return a.ribbonTab.Get() == 0 }, a.ribbonEdit)
-					ui.Show(func() bool { return a.ribbonTab.Get() == 1 }, a.ribbonView)
+					ui.Show(func() bool { return a.ribbonTab.Get() == 1 }, func() {
+						ui.Dynamic(func() {
+							a.pluginList.Get()
+							a.ribbonView()
+						})
+					})
 				})
 				ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(s.Palette.Border))
 			})
@@ -45,7 +49,7 @@ func (a *App) ribbon() {
 // commands arranged in short columns so the bar fits without a long horizontal
 // strip.
 func (a *App) ribbonEdit() {
-	ui.Row().Style(a.ribbonBodyStyle()).Label("Edit ribbon").Children(func() {
+	ui.Row().Style(a.ribbonBodyStyle()).Label("Main ribbon").Children(func() {
 		a.ribbonGroupColumn("File", func() {
 			// Six buttons, two per row and three rows: New/Open, Save/Save As,
 			// Save All/Reload.

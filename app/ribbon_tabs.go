@@ -1,13 +1,15 @@
 package app
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/jiangklijna/MyGoPad/internal/plugins"
 )
 
 // ribbonView renders the View tab in the same compact icon-and-label grid as
 // Edit.
 func (a *App) ribbonView() {
-	ui.Row().Style(a.ribbonBodyStyle()).Label("View ribbon").Children(func() {
+	ui.Row().Style(a.ribbonBodyStyle()).Label("Tool ribbon").Children(func() {
 		a.ribbonGroupColumn("Show", func() {
 			// Default-on toggles sit in the top rows; default-off toggles
 			// (Word Wrap, Read-only) sit in the bottom row.
@@ -95,8 +97,9 @@ func (a *App) ribbonView() {
 			a.ribbonChipCol(func() {
 				a.ribbonChip("Snippets", icSnippet, a.openSnippetManager)
 				a.ribbonChip("Style Colors", icPalette, a.openStyleConfigurator)
-				a.ribbonChip("Custom Cmds", icCustomCmd, a.openCustomCommands)
 				a.ribbonChip("Shortcuts", icKeyboard, a.openShortcutEditor)
+				a.ribbonChip("Plugin Manager", icCustomCmd, a.openPluginManager).
+					Tooltip("Configure plugins (JavaScript, icon, color, shortcut)")
 			})
 			a.ribbonChipCol(func() {
 				a.ribbonChip("GC", icTrash, a.runGC).Tooltip("Run garbage collection and release unused memory")
@@ -104,5 +107,38 @@ func (a *App) ribbonView() {
 				a.ribbonChip("About", icInfo, func() { a.aboutOpen.Set(true) })
 			})
 		})
+		// The last group on the Tool ribbon contains only the configured
+		// plugin buttons; its configuration entry lives in Tools.
+		list := a.pluginList.Peek()
+		if len(list) > 0 {
+			a.ribDivider()
+			a.ribbonGroupColumn("Plugins", func() {
+				for i := 0; i < len(list); i += 4 {
+					end := min(i+4, len(list))
+					chunk := list[i:end]
+					a.ribbonChipCol(func() {
+						for _, p := range chunk {
+							p := p
+							a.ribbonPluginChip(p)
+						}
+					})
+				}
+			})
+		}
+	})
+}
+
+// ribbonPluginChip is a ribbon button for one configured plugin, tinted with
+// the plugin's chosen color and icon.
+func (a *App) ribbonPluginChip(p plugins.Plugin) ui.Element {
+	m := a.ribbonMetrics()
+	tip := p.Description
+	if tip == "" {
+		tip = p.Name
+	}
+	return ui.Button("").Label(p.Name).Tooltip(tip).Style(a.ribbonChipStyle()).
+		OnClick(func() { a.runPlugin(p) }).Children(func() {
+		ui.Icon(pluginIconChoiceFor(p.Icon)).Style(s.Width(m.chipIcon), s.Height(m.chipIcon), s.TextColor(pluginTint(p.Color)))
+		ui.Text(p.Name).Style(a.ribbonChipTextStyle())
 	})
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/command"
+	"github.com/jiangklijna/MyGoPad/internal/plugins"
 )
 
 // App is MyGoPad's model: open documents, settings, dialogs and the commands
@@ -46,7 +47,7 @@ type App struct {
 	treeExp          *ui.Set[string]
 	treeTrunc        bool
 	tabIndex         *ui.Signal[int]
-	ribbonTab        *ui.Signal[int]  // 0 Edit (file/edit merged), 1 View
+	ribbonTab        *ui.Signal[int]  // 0 Main (file/edit merged), 1 Tool
 	ribbonCollapsed  *ui.Signal[bool] // true while the ribbon body is hidden
 	palette          *command.State
 	palOpen          *ui.Signal[bool]
@@ -147,18 +148,25 @@ type App struct {
 	previewImages    *ui.Signal[[]image.Image]
 	previewPaper     *ui.Signal[string]
 
-	// Custom commands and shortcuts.
-	customOpen     *ui.Signal[bool]
-	customName     *ui.Signal[string]
-	customCommand  *ui.Signal[string]
-	customShortcut *ui.Signal[ui.KeyShortcut]
-	customMsg      *ui.Signal[string]
-	customList     *ui.Signal[[]CustomCommand]
-	shortcutOpen   *ui.Signal[bool]
-	shortcutPick   *ui.Signal[string]
-	shortcutValue  *ui.Signal[ui.KeyShortcut]
-	shortcutMsg    *ui.Signal[string]
-	keyVersion     *ui.Signal[int]
+	// Plugins and shortcuts.
+	plugins           []plugins.Plugin
+	pluginList        *ui.Signal[[]plugins.Plugin]
+	pluginOpen        *ui.Signal[bool]
+	pluginName        *ui.Signal[string]
+	pluginDescription *ui.Signal[string]
+	pluginIcon        *ui.Signal[string]
+	pluginColor       *ui.Signal[string]
+	pluginScript      *ui.Signal[string]
+	pluginShortcut    *ui.Signal[ui.KeyShortcut]
+	pluginMsg         *ui.Signal[string]
+	pluginEditID      string
+	runPluginCommand  func(command, input, dir string) (plugins.CommandResult, error)
+	runPluginHTTP     func(url string) (plugins.HTTPResult, error)
+	shortcutOpen      *ui.Signal[bool]
+	shortcutPick      *ui.Signal[string]
+	shortcutValue     *ui.Signal[ui.KeyShortcut]
+	shortcutMsg       *ui.Signal[string]
+	keyVersion        *ui.Signal[int]
 
 	// Injectable platform services, replaced in tests.
 	applyNativeTheme func(themeSelection)
@@ -325,17 +333,22 @@ func newApp(configDir string) *App {
 		previewImages:    ui.NewSignalFunc([]image.Image(nil), nil),
 		previewPaper:     ui.NewSignal(""),
 
-		customOpen:     ui.NewSignal(false),
-		customName:     ui.NewSignal(""),
-		customCommand:  ui.NewSignal(""),
-		customShortcut: ui.NewSignal(ui.KeyShortcut{}),
-		customMsg:      ui.NewSignal(""),
-		customList:     ui.NewSignalFunc([]CustomCommand(nil), nil),
-		shortcutOpen:   ui.NewSignal(false),
-		shortcutPick:   ui.NewSignal(""),
-		shortcutValue:  ui.NewSignal(ui.KeyShortcut{}),
-		shortcutMsg:    ui.NewSignal(""),
-		keyVersion:     ui.NewSignal(0),
+		pluginList:        ui.NewSignalFunc([]plugins.Plugin(nil), nil),
+		pluginOpen:        ui.NewSignal(false),
+		pluginName:        ui.NewSignal(""),
+		pluginDescription: ui.NewSignal(""),
+		pluginIcon:        ui.NewSignal("command"),
+		pluginColor:       ui.NewSignal(""),
+		pluginScript:      ui.NewSignal(""),
+		pluginShortcut:    ui.NewSignal(ui.KeyShortcut{}),
+		pluginMsg:         ui.NewSignal(""),
+		runPluginCommand:  plugins.RunShellCommand,
+		runPluginHTTP:     plugins.HTTPGet,
+		shortcutOpen:      ui.NewSignal(false),
+		shortcutPick:      ui.NewSignal(""),
+		shortcutValue:     ui.NewSignal(ui.KeyShortcut{}),
+		shortcutMsg:       ui.NewSignal(""),
+		keyVersion:        ui.NewSignal(0),
 
 		applyNativeTheme:   func(themeSelection) {},
 		openURL:            func(string) error { return nil },
@@ -375,7 +388,13 @@ func newApp(configDir string) *App {
 	a.spell = newSpellCheckerForLanguage(configDir, cfg.SpellLanguage)
 	a.snippets = loadUserSnippets(configDir)
 	a.snippetList.Set(slices.Clone(a.snippets))
-	a.customList.Set(slices.Clone(cfg.CustomCommands))
+	if list, err := plugins.Ensure(configDir); err != nil {
+		a.startupWarning = "Plugins: " + err.Error()
+	} else {
+		a.plugins = list
+	}
+	a.migrateCustomCommands()
+	a.pluginList.Set(slices.Clone(a.plugins))
 	return a
 }
 

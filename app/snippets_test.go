@@ -153,8 +153,8 @@ func TestSnippetManagerDialogUI(t *testing.T) {
 	a.newUntitled()
 	tt := ui.NewTester(a.view, 1360, 860)
 
-	if err := tt.Click("View"); err != nil {
-		t.Fatalf("click View tab: %v", err)
+	if err := tt.Click("Tool"); err != nil {
+		t.Fatalf("click Tool tab: %v", err)
 	}
 	if err := tt.Click("Snippets"); err != nil {
 		t.Fatalf("open Snippet Manager: %v", err)
