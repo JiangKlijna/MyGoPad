@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/JiangKlijna/MyGoPad">GitHub</a> ·
   <a href="README.zh-CN.md">简体中文</a>
 </p>
 
@@ -22,7 +23,7 @@ Electron, WebView or HTML, and it ships as a single executable.
 
 ## A tribute to BowPad
 
-MyGoPad is an independent rewrite and tribute to [BowPad](https://github.com/rkothe/BowPad).
+MyGoPad is an independent rewrite and tribute to [BowPad](https://github.com/stefankueng/BowPad) by Stefan Küng.
 **Special thanks to the BowPad project and its author**: BowPad's ribbon
 workflow, editing habits, language highlighting, printing rules and attention to
 detail are the direct inspiration for MyGoPad. This project would not exist
@@ -43,23 +44,32 @@ JScript/VBScript `.bpj`/`.bpv` plugins are not compatible.
   Nginx, Log, Diff, Markdown, Makefile, SQL, AutoHotkey, CSV, Erlang, Tcl, JSON
   and more. Plain `.txt` files use the Log highlighting.
 - **Complete editing workflow** — Alt+click multi-cursor, Alt+drag column
-  selection, find/replace, Find in Files, symbol navigation, snippets,
-  autocomplete, bracket matching, folding, bookmarks, Custom Marks and Style
-  Configurator.
+  selection, Ctrl+click URLs to open them in the browser, find/replace, Find in
+  Files, symbol navigation, snippets, autocomplete, bracket matching, folding,
+  bookmarks, Custom Marks and Style Configurator.
+- **VS Code-style file icons** — the file tree and every tab show colorful
+  language-aware file icons, with clean editing-focused right-click menus and
+  file actions on the tab and file-tree menus.
 - **JavaScript plugins** — configurable buttons at the end of the Tool ribbon
-  with custom icon, color and shortcut; scripts can edit the selection or whole
-  document, run shell commands and fetch HTTP(S) URLs. Includes a Plugin Manager
-  with a visual icon picker and default **Format JSON**, **Date** and
-  **Public IP** plugins.
+  with a preset icon, a VS Code-style file icon or your own SVG markup, plus a
+  custom color and shortcut; scripts can edit the selection or whole document,
+  run shell commands and fetch HTTP(S) URLs. Includes a Plugin Manager with a
+  visual icon picker and default **Format JSON**, **Date** and **Public IP**
+  plugins.
+- **Single-instance editing** — launching MyGoPad again (or opening a file from
+  Explorer / the command line) brings the existing window to the front and opens
+  the new file in a tab, keeping every tab you already have instead of starting
+  a second window with an empty or one-file session.
 - **Careful sessions and closing** — closing a dirty tab asks Save / Don't Save /
   Cancel; closing the app never interrupts you and silently backs up unsaved
   work for the next launch.
 - **Large-file protection** — files are never rejected for looking binary; only
   files larger than total system memory are refused. Memory-constrained large
-  files open as a read-only 16 MiB preview, and closing a large tab returns its
-  memory to the OS.
+  files open as a read-only 16 MiB preview, closing a large tab or hiding /
+  minimizing / unfocusing the app returns unused memory to the OS.
 - **Native printing and Windows integration** — native Print, Print Preview and
-  Page Setup, Windows 11 Explorer context menu, classic Explorer context menu
+  Page Setup, Windows 11 and classic Explorer context menus, an in-app
+  **Register / Unregister** flow that can also choose default file associations,
   and multi-platform builds.
 
 ## Features
@@ -72,13 +82,16 @@ JScript/VBScript `.bpj`/`.bpv` plugins are not compatible.
 - **Tool → Ribbon** offers **Small / Default / Large** toolbar sizes; the
   command palette offers `Ribbon Size: Small / Default / Large` too.
 - **Tool → Tools** contains Full Screen, Console, Explorer, Spelling, Snippets,
-  Style Colors, Shortcuts, GC, Settings, About and **Plugin Manager**.
+  Style Colors, Shortcuts, GC, Settings, About and **Plugin Manager**. On
+  Windows, **Register** and **Unregister** sit in their own **Windows** group
+  between Tools and Plugins instead of crowding Tools.
 - **Tool → Appearance** holds the current theme family's **Light / Dark** switch
   and **Themes** entry. The Theme Gallery offers Light / Dark / Follow System and
   side-by-side Light/Dark preview cards for all five families.
-- The tab strip has Tab List on the left, double-click empty space to create an
-  untitled tab, a right-click menu with **Open in File Explorer** (disabled for
-  untitled tabs) and close commands, plus drag-to-reorder tabs.
+- The tab strip shows a VS Code-style file icon at the start of every tab, has
+  Tab List on the left, double-click empty space to create an untitled tab, a
+  right-click menu with **Open in File Explorer**, **Copy Full Path**,
+  **Copy File Name** and close commands, plus drag-to-reorder tabs.
 - The status bar shows document summary, line/column/selection, read-only,
   lines/size, line ending, encoding, language and zoom.
 
@@ -89,6 +102,14 @@ JScript/VBScript `.bpj`/`.bpv` plugins are not compatible.
   conversion, title case).
 - **Alt + click** adds or removes a caret; **Alt + drag** selects a rectangular
   column across lines without needing Shift.
+- **Ctrl + click** (Cmd + click on macOS) on an http(s), `www.` or `mailto:` link
+  in the editor opens it in the default browser. Trailing sentence punctuation
+  is ignored.
+- The editor right-click menu is replaced with a minimal menu — Cut, Copy,
+  Paste, Select All and spelling suggestions when applicable — instead of the
+  large default editing menu. File actions such as Copy Full Path, Copy File
+  Name and Reveal in File Explorer live on the file tab and file-tree
+  right-click menus.
 - **Ctrl + mouse wheel** (Cmd + wheel on macOS) zooms the font in 10% steps from
   50% to 300%; `Ctrl+=` / `Ctrl+-` / `Ctrl+0` also work.
 - Encodings: automatic BOM / UTF-8 / BOM-less UTF-16 / UTF-32 detection, plus
@@ -107,7 +128,17 @@ JScript/VBScript `.bpj`/`.bpv` plugins are not compatible.
   Spelling**. Settings itself covers font, editor, spell-check options, files and
   session behavior, with visible `− / value / +` controls for numeric values.
 - Open files from the command line or drag and drop them onto the window; the
-  file tree follows the active file's folder or a pinned folder.
+  file tree follows the active file's folder or a pinned folder and uses
+  VS Code-style icons for files and folders.
+- MyGoPad runs as a single instance: double-clicking a file or launching the app
+  while it is already open forwards the file to the existing window (relative
+  paths resolve against the launching process's working directory), restores
+  it if minimized and focuses it, without replacing the current tabs.
+- With **Load Session** enabled (the default), launching the app by opening a
+  file after you closed it restores the previous tabs first and **appends** the
+  newly opened file as an extra tab — for example closing two files and opening
+  a third shows all three. Opening a file that is already in the session focuses
+  its existing tab instead of duplicating it.
 
 ### Search, tools and extensions
 
@@ -135,11 +166,17 @@ JScript/VBScript `.bpj`/`.bpv` plugins are not compatible.
 - Open the **Plugin Manager** from **Tool → Tools → Plugin Manager**. The last
   group of the Tool ribbon — **Plugins** — contains only your configured plugin
   buttons.
-- Each plugin has a name, description, icon, color and optional shortcut. The
-  Plugin Manager uses a roomy left/right layout: the plugin list is a sidebar on
-  the left, and the right side has the fields, color swatches, a large script
-  editor and a **visual icon grid** with 60+ icons (click the icon itself, not a
-  text-only dropdown).
+- Each plugin has a short name (button label), a longer description (tooltip),
+  an icon, an optional color and a shortcut. The Plugin Manager uses a roomy
+  left/right layout: the plugin list is a sidebar on the left, and the right
+  side has the fields, color swatches, a large script editor and a **visual icon
+  picker** with three modes: the complete set of all 2537 Lucide preset icons,
+  all 1860 VS Code-style file and folder icons, or your own SVG markup with a
+  live preview (click the icon itself, not a text-only dropdown).
+- Both the preset and VS Code icon grids have a search box that filters icons by
+  name or id as you type, with match counts and an empty-result message.
+- Only preset icons are tinted with the button color; the color swatches appear
+  in preset mode, while VS Code icons and custom SVG icons use their own colors.
 - Plugins are JavaScript (ES5) scripts with an `Execute()` function. The
   `MyGoPad` object lets scripts read and replace the selection or whole document,
   insert text at the caret, inspect the current file and cursor, execute shell
@@ -187,6 +224,8 @@ JScript/VBScript `.bpj`/`.bpv` plugins are not compatible.
   stay responsive.
 - Closing a large tab triggers a deferred garbage collection and returns freed
   memory to the operating system; **Tool → Tools → GC** does the same on demand.
+- When MyGoPad is hidden, minimized or loses focus to another app, it also runs
+  a background garbage collection once and returns unused memory to the OS.
 
 ### Syntax highlighting
 
@@ -218,7 +257,22 @@ MyGoPad ships with 144 syntax languages:
 - **Windows 11 modern Explorer context menu** for files.
 - **Classic Explorer context menu** fallback ("Open with MyGoPad"), requiring no
   administrator rights.
-- Register and unregister the context menu from the command palette.
+- On Windows, **Tool → Windows → Register** opens a Bandizip-style dialog where you
+  choose the file extensions that should open with MyGoPad by default. Every
+  offered extension starts selected, so you can simply untick the ones you do
+  not want (or use Clear Selection / Select All), and **Register** installs both
+  the Explorer context menu and those default associations in the background
+  without freezing the window. Existing associations such as `.md` already
+  pointing at another editor are overridden by clearing Windows'
+  `UserChoice` / `UserChoiceLatest` records for the selected extensions.
+- On first launch on Windows the Register dialog appears automatically so you can
+  choose the extensions you want; it is shown only once.
+- **Tool → Windows → Unregister** removes the Explorer context menu entries and
+  the MyGoPad default file associations, leaving extensions you later handed to
+  another app alone. Both actions are also available from the command palette.
+- On Windows 10/11, Windows may still ask you to confirm MyGoPad as the default
+  app for an extension the first time it opens that type; the association is
+  already registered and appears in Default Apps / Open With.
 - Multi-platform packaged builds include support for Windows (x64 and ARM64),
   Linux (x64 and ARM64) and macOS (Intel and Apple Silicon).
 
@@ -259,14 +313,22 @@ MyGoPad ships with 144 syntax languages:
 
 ## Acknowledgements
 
-- **BowPad** — special thanks to the BowPad project and its author. MyGoPad's
-  interface vision, ribbon workflow, editing habits, language highlighting,
-  printing rules and many details come from BowPad. This project is a Go/MyGo
-  rewrite and tribute: <https://github.com/rkothe/BowPad>
+- **MyGoPad** — this project's source code:
+  <https://github.com/JiangKlijna/MyGoPad>
+- **BowPad** — special thanks to the BowPad project and its author, Stefan Küng.
+  MyGoPad's interface vision, ribbon workflow, editing habits, language
+  highlighting, printing rules and many details come from BowPad. This project
+  is a Go/MyGo rewrite and tribute:
+  <https://github.com/stefankueng/BowPad>
 - **MyGo** — for the native UI, editor buffer/highlighting, window, printing and
   graphics foundation: <https://github.com/egoist/mygo>
 - **Otto** — for the small pure-Go ES5 JavaScript engine that powers plugins:
   <https://github.com/robertkrimen/otto>
+- **Lucide** — for the ISC-licensed preset icon set used by plugins:
+  <https://github.com/lucide-icons/lucide>
+- **vscode-icons** — for the MIT-licensed VS Code-style file icons used in the
+  file tree, tabs and plugin icon picker:
+  <https://github.com/vscode-icons/vscode-icons>
 - Thanks to the Go community and the authors of `golang.org/x/text`,
   `golang.org/x/image` and the other dependencies.
 

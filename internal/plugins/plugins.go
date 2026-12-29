@@ -34,6 +34,7 @@ type Plugin struct {
 	Description string `json:"description,omitempty"`
 	Script      string `json:"-"`
 	Icon        string `json:"icon,omitempty"`
+	SVG         string `json:"svg,omitempty"` // custom SVG icon markup when Icon == "custom"
 	Color       string `json:"color,omitempty"`
 	Shortcut    string `json:"shortcut,omitempty"`
 }
@@ -103,7 +104,7 @@ func DefaultPlugins() []Plugin {
 	return []Plugin{
 		{
 			Name:        "Format JSON",
-			Description: "Pretty-print the selected JSON or the whole document with a 2-space indent.",
+			Description: "Pretty-print the selected JSON or the whole document with a 2-space indent, validating it first and reporting a clear error when the input is not valid JSON.",
 			Icon:        "code",
 			Color:       "#eab308",
 			Script: `function Version() { return 100; }
@@ -131,14 +132,14 @@ function Execute() {
 		},
 		{
 			Name:        "Date",
-			Description: "Run the system date command (English output) and insert it into the document.",
+			Description: "Run the system date command in the unified YYYY-MM-DD HH:MM:SS format using invariant English numerals and insert the result at the caret.",
 			Icon:        "clock",
 			Color:       "#0d9488",
 			Script:      datePluginScript,
 		},
 		{
 			Name:        "Public IP",
-			Description: "Fetch the current public IP from ifconfig.me and insert it into the document.",
+			Description: "Fetch the current public IP address from ifconfig.me over HTTP(S) and insert it into the document as a line beginning with Public IP:.",
 			Icon:        "globe",
 			Color:       "#0891b2",
 			Script: `function Version() { return 100; }
@@ -211,7 +212,7 @@ func Ensure(configDir string) ([]Plugin, error) {
 		if e.ID == "date" && strings.EqualFold(e.Name, "Date") &&
 			(strings.Contains(e.Script, "date /t") || strings.Contains(e.Script, "yyyy-MM-dd ddd HH:mm:ss")) {
 			e.Script = datePluginScript
-			e.Description = "Run the system date command (English output) and insert it into the document."
+			e.Description = "Run the system date command in the unified YYYY-MM-DD HH:MM:SS format using invariant English numerals and insert the result at the caret."
 			if _, err := Save(configDir, e.ID, e); err != nil {
 				return nil, err
 			}
@@ -321,6 +322,7 @@ func Load(configDir, id string) (Plugin, error) {
 		Name        string `json:"name"`
 		Description string `json:"description,omitempty"`
 		Icon        string `json:"icon,omitempty"`
+		SVG         string `json:"svg,omitempty"`
 		Color       string `json:"color,omitempty"`
 		Shortcut    string `json:"shortcut,omitempty"`
 		Command     string `json:"command,omitempty"` // legacy command-line plugins
@@ -330,7 +332,7 @@ func Load(configDir, id string) (Plugin, error) {
 	}
 	p := Plugin{
 		ID: id, Name: raw.Name, Description: raw.Description,
-		Icon: raw.Icon, Color: raw.Color, Shortcut: raw.Shortcut,
+		Icon: raw.Icon, SVG: raw.SVG, Color: raw.Color, Shortcut: raw.Shortcut,
 	}
 	if strings.TrimSpace(p.Name) == "" {
 		p.Name = id
@@ -351,6 +353,7 @@ func Save(configDir, oldID string, p Plugin) (Plugin, error) {
 	p.Name = strings.TrimSpace(p.Name)
 	p.Description = strings.TrimSpace(p.Description)
 	p.Icon = strings.TrimSpace(p.Icon)
+	p.SVG = strings.TrimSpace(p.SVG)
 	p.Color = strings.TrimSpace(p.Color)
 	p.Shortcut = strings.TrimSpace(p.Shortcut)
 	if p.Name == "" {

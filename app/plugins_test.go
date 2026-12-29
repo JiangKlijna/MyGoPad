@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/jiangklijna/MyGoPad/internal/lucideicons"
 	"github.com/jiangklijna/MyGoPad/internal/plugins"
 )
 
@@ -65,30 +66,45 @@ func TestPluginSystemDefaultsRibbonAndTopBar(t *testing.T) {
 }
 
 func TestPluginIconCatalogIsLargeAndValid(t *testing.T) {
-	if len(pluginIconChoices) < 60 {
-		t.Fatalf("plugin icon catalog has %d choices, want at least 60", len(pluginIconChoices))
+	if lucideicons.Count() != 2537 || len(lucideicons.Catalog()) != 2537 {
+		t.Fatalf("preset icon catalog has %d icons (catalog %d), want all 2537 Lucide icons",
+			lucideicons.Count(), len(lucideicons.Catalog()))
 	}
-	keys := map[string]bool{}
+	ids := map[string]bool{}
 	labels := map[string]bool{}
-	for _, c := range pluginIconChoices {
-		if c.Key == "" || c.Icon == nil || c.Label == "" {
-			t.Errorf("incomplete icon choice: %+v", c)
+	for _, c := range lucideicons.Catalog() {
+		if c.ID == "" || c.Label == "" {
+			t.Errorf("incomplete preset icon: %+v", c)
 		}
-		if keys[c.Key] {
-			t.Errorf("duplicate plugin icon key %q", c.Key)
+		if ids[c.ID] {
+			t.Errorf("duplicate preset icon id %q", c.ID)
 		}
-		keys[c.Key] = true
 		if labels[c.Label] {
-			t.Errorf("duplicate plugin icon label %q", c.Label)
+			t.Errorf("duplicate preset icon label %q", c.Label)
 		}
-		labels[c.Label] = true
+		ids[c.ID], labels[c.Label] = true, true
+		if lucideicons.Lookup(c.ID) == nil {
+			t.Errorf("preset icon %q did not parse", c.ID)
+		}
+		if got := lucideicons.LabelForID(c.ID); got != c.Label {
+			t.Errorf("LabelForID(%q) = %q, want %q", c.ID, got, c.Label)
+		}
 	}
-	for _, key := range []string{"code", "terminal", "globe", "braces", "rocket", "shield", "database", "cloud", "mail", "clock", "star", "heart"} {
-		if !keys[key] {
-			t.Errorf("plugin icon catalog missing %q", key)
+	// Every key saved by older versions still resolves to a Lucide icon.
+	for legacy, target := range legacyPresetAliases {
+		if presetIconSVG(legacy) == nil {
+			t.Errorf("legacy plugin icon %q does not resolve", legacy)
 		}
-		if pluginIconChoiceFor(key) == nil || pluginIconLabel(key) == "" {
-			t.Errorf("plugin icon %q does not resolve", key)
+		if lucideicons.Lookup(target) == nil {
+			t.Errorf("legacy alias %q -> %q is missing from Lucide", legacy, target)
+		}
+		if pluginIconLabelFor(legacy) == "" {
+			t.Errorf("legacy plugin icon %q has no label", legacy)
+		}
+	}
+	for _, key := range []string{"code", "terminal", "globe", "braces", "rocket", "shield", "database", "cloud", "mail", "clock", "zap", "heart"} {
+		if presetIconSVG(key) == nil {
+			t.Errorf("plugin preset icon %q does not resolve", key)
 		}
 	}
 }
@@ -287,6 +303,17 @@ func TestPluginManagerDialogCreateEditDeleteShortcutAndRun(t *testing.T) {
 			t.Errorf("visual icon grid missing %q", iconLabel)
 		}
 	}
+	if _, ok := tt.Find("Search preset icons"); !ok {
+		t.Error("preset icon picker missing search field")
+	}
+	if !tt.HasText("All 2537 icons") {
+		t.Errorf("preset icon count missing: %q", tt.Texts())
+	}
+	nameBox, _ := tt.Find("Plugin name")
+	descBox, _ := tt.Find("Plugin description")
+	if descBox.W <= nameBox.W {
+		t.Errorf("plugin name field (%.1f) should be shorter than description field (%.1f)", nameBox.W, descBox.W)
+	}
 
 	// There is no declarative command-line field; plugins are JavaScript and
 	// run commands through MyGoPad.runCommand.
@@ -302,8 +329,19 @@ func TestPluginManagerDialogCreateEditDeleteShortcutAndRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Type("Echo Selection")
+	if err := tt.Click("Search preset icons"); err != nil {
+		t.Fatalf("focus preset icon search: %v", err)
+	}
+	tt.Type("lightning")
+	tt.Frame()
+	if tt.HasText("All 2537 icons") {
+		t.Errorf("preset icon search did not narrow results: %q", tt.Texts())
+	}
+	if _, ok := tt.Find("Plugin icon Rocket"); ok {
+		t.Error("preset icon search should filter out non-matching icons")
+	}
 	if err := tt.Click("Plugin icon Lightning"); err != nil {
-		t.Fatalf("choose icon Lightning: %v", err)
+		t.Fatalf("choose icon Lightning after search: %v", err)
 	}
 	if err := tt.Click("Plugin color Red"); err != nil {
 		t.Fatalf("choose red swatch: %v", err)
@@ -326,7 +364,7 @@ func TestPluginManagerDialogCreateEditDeleteShortcutAndRun(t *testing.T) {
 	if !ok {
 		t.Fatalf("saved plugin not found in %+v", a.plugins)
 	}
-	if saved.Icon != "lightning" || saved.Color != "#dc2626" || saved.Shortcut != chord.Accelerator() ||
+	if saved.Icon != "lucide:zap" || saved.Color != "#dc2626" || saved.Shortcut != chord.Accelerator() ||
 		!strings.Contains(saved.Script, "getSelectedText") || !strings.Contains(saved.Script, "runCommand") {
 		t.Errorf("saved plugin = %+v", saved)
 	}
@@ -380,7 +418,7 @@ func TestPluginManagerDialogCreateEditDeleteShortcutAndRun(t *testing.T) {
 		t.Fatalf("select saved plugin: %v", err)
 	}
 	tt.Frame()
-	if a.pluginName.Peek() != "Echo Selection" || !strings.Contains(a.pluginScript.Peek(), "getSelectedText") || a.pluginIcon.Peek() != "lightning" {
+	if a.pluginName.Peek() != "Echo Selection" || !strings.Contains(a.pluginScript.Peek(), "getSelectedText") || a.pluginIcon.Peek() != "lucide:zap" {
 		t.Errorf("edit fields = name=%q script=%q icon=%q", a.pluginName.Peek(), a.pluginScript.Peek(), a.pluginIcon.Peek())
 	}
 	if err := tt.Click("Delete Plugin"); err != nil {

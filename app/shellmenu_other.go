@@ -15,3 +15,9 @@ func registerExplorerContextMenu(exePath string) error { return errShellMenuPlat
 
 // unregisterExplorerContextMenu is unavailable outside Windows.
 func unregisterExplorerContextMenu() error { return errShellMenuPlatform }
+
+// registerFileAssociations is unavailable outside Windows.
+func registerFileAssociations(string, []string) error { return errShellMenuPlatform }
+
+// unregisterFileAssociations is unavailable outside Windows.
+func unregisterFileAssociations([]string) error { return errShellMenuPlatform }

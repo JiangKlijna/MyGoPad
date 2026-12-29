@@ -1,7 +1,6 @@
 package app
 
 import (
-	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/jiangklijna/MyGoPad/internal/plugins"
 )
@@ -107,6 +106,21 @@ func (a *App) ribbonView() {
 				a.ribbonChip("About", icInfo, func() { a.aboutOpen.Set(true) })
 			})
 		})
+		// Windows-only integration controls get their own group instead of
+		// crowding the Tools columns.
+		if a.shellMenuSupported != nil && a.shellMenuSupported() {
+			a.ribDivider()
+			a.ribbonGroupColumn("Windows", func() {
+				a.ribbonChipCol(func() {
+					a.ribbonChip("Register", icShield, a.openAssociationDialog).
+						Tooltip("Register MyGoPad in Explorer and choose default file types").
+						Disabled(func() bool { return a.assocBusy.Get() })
+					a.ribbonChip("Unregister", icTrash, a.unregisterIntegration).
+						Tooltip("Remove MyGoPad Explorer menu and default file associations").
+						Disabled(func() bool { return a.assocBusy.Get() })
+				})
+			})
+		}
 		// The last group on the Tool ribbon contains only the configured
 		// plugin buttons; its configuration entry lives in Tools.
 		list := a.pluginList.Peek()
@@ -138,7 +152,7 @@ func (a *App) ribbonPluginChip(p plugins.Plugin) ui.Element {
 	}
 	return ui.Button("").Label(p.Name).Tooltip(tip).Style(a.ribbonChipStyle()).
 		OnClick(func() { a.runPlugin(p) }).Children(func() {
-		ui.Icon(pluginIconChoiceFor(p.Icon)).Style(s.Width(m.chipIcon), s.Height(m.chipIcon), s.TextColor(pluginTint(p.Color)))
+		pluginIconElement(p.Icon, p.SVG, m.chipIcon, pluginTint(p.Color))
 		ui.Text(p.Name).Style(a.ribbonChipTextStyle())
 	})
 }

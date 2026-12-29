@@ -10,84 +10,137 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/jiangklijna/MyGoPad/internal/fileicons"
+	"github.com/jiangklijna/MyGoPad/internal/lucideicons"
 	"github.com/jiangklijna/MyGoPad/internal/plugins"
 )
 
-// pluginIconChoice is one icon a plugin button can use.
-type pluginIconChoice struct {
-	Key   string
-	Label string
-	Icon  *ui.SVG
+// legacyPresetAliases maps preset keys saved by older MyGoPad versions to
+// their ids in the complete Lucide set.
+var legacyPresetAliases = map[string]string{
+	"code": "code", "terminal": "terminal", "lightning": "zap", "globe": "globe",
+	"braces": "braces", "command": "command", "palette": "palette", "spell": "spell-check",
+	"snippet": "braces", "regex": "regex", "sort": "arrow-down-a-z", "case": "case-sensitive",
+	"trim": "scissors", "wrap": "wrap-text", "selection": "square-dashed", "file": "file",
+	"folder": "folder-open", "save": "save", "copy": "copy", "cut": "scissors",
+	"search": "search", "hash": "hash", "link": "link", "lock": "lock",
+	"bookmark": "bookmark", "tag": "tag", "flag": "flag", "star": "star",
+	"heart": "heart", "book": "book-open", "rocket": "rocket", "shield": "shield",
+	"bug": "bug", "play": "play", "check": "check", "wrench": "wrench",
+	"settings": "settings", "calendar": "calendar", "clock": "clock", "compass": "compass",
+	"location": "map-pin", "home": "house", "key": "key", "eye": "eye",
+	"bell": "bell", "mail": "mail", "cloud": "cloud", "download": "download",
+	"upload": "upload", "database": "database", "server": "server", "wifi": "wifi",
+	"cpu": "cpu", "layers": "layers", "grid": "layout-grid", "chart": "chart-column",
+	"activity": "activity", "filter": "filter", "package": "package", "gift": "gift",
+	"coffee": "coffee", "monitor": "monitor", "printer": "printer", "keyboard": "keyboard",
+	"trash": "trash-2", "info": "info",
 }
 
-// pluginIconChoices lists the icon catalog offered in the plugin manager.
-var pluginIconChoices = []pluginIconChoice{
-	{"code", "Code", icCode},
-	{"terminal", "Terminal", icTerminal},
-	{"lightning", "Lightning", icLightning},
-	{"globe", "Globe", icGlobe},
-	{"braces", "Braces", icBraces},
-	{"command", "Command", icCustomCmd},
-	{"palette", "Palette", icPalette},
-	{"spell", "Spell", icSpell},
-	{"snippet", "Snippet", icSnippet},
-	{"regex", "Regex", icRegex},
-	{"sort", "Sort", icSort},
-	{"case", "Case", icCase},
-	{"trim", "Trim", icTrim},
-	{"wrap", "Wrap", icWrap},
-	{"selection", "Selection", icSelection},
-	{"file", "File", icFile},
-	{"folder", "Folder", icFolderOp},
-	{"save", "Save", icSave},
-	{"copy", "Copy", icCopy},
-	{"cut", "Cut", icCut},
-	{"search", "Search", icFind},
-	{"hash", "Hash", icHash},
-	{"link", "Link", icLink},
-	{"lock", "Lock", icLock},
-	{"bookmark", "Bookmark", icBookmark},
-	{"tag", "Tag", icTag},
-	{"flag", "Flag", icFlag},
-	{"star", "Star", icStar},
-	{"heart", "Heart", icHeart},
-	{"book", "Book", icBook},
-	{"rocket", "Rocket", icRocket},
-	{"shield", "Shield", icShield},
-	{"bug", "Bug", icBug},
-	{"play", "Play", icPlay},
-	{"check", "Check", icCheck},
-	{"wrench", "Wrench", icWrench},
-	{"settings", "Settings", icSettings},
-	{"calendar", "Calendar", icCalendar},
-	{"clock", "Clock", icClock},
-	{"compass", "Compass", icCompass},
-	{"location", "Location", icLocation},
-	{"home", "Home", icHome},
-	{"key", "Key", icKey},
-	{"eye", "Eye", icEye},
-	{"bell", "Bell", icBell},
-	{"mail", "Mail", icMail},
-	{"cloud", "Cloud", icCloud},
-	{"download", "Download", icDownload},
-	{"upload", "Upload", icUpload},
-	{"database", "Database", icDatabase},
-	{"server", "Server", icServer},
-	{"wifi", "WiFi", icWifi},
-	{"cpu", "CPU", icCPU},
-	{"layers", "Layers", icLayers},
-	{"grid", "Grid", icGrid},
-	{"chart", "Chart", icChart},
-	{"activity", "Activity", icActivity},
-	{"filter", "Filter", icFilter},
-	{"package", "Package", icPackage},
-	{"gift", "Gift", icGift},
-	{"coffee", "Coffee", icCoffee},
-	{"monitor", "Monitor", icMonitor},
-	{"printer", "Printer", icPrint},
-	{"keyboard", "Keyboard", icKeyboard},
-	{"trash", "Trash", icTrash},
-	{"info", "Info", icInfo},
+// presetIconID resolves a preset icon key to its Lucide id. New plugins store
+// "lucide:<id>"; older plugin.json files use one of legacyPresetAliases.
+func presetIconID(key string) string {
+	key = strings.TrimSpace(key)
+	if id, ok := strings.CutPrefix(key, "lucide:"); ok {
+		return id
+	}
+	if id, ok := legacyPresetAliases[key]; ok {
+		return id
+	}
+	return key
+}
+
+func presetIconSVG(key string) *ui.SVG {
+	id := presetIconID(key)
+	if id == "" {
+		return nil
+	}
+	if ic := lucideicons.Lookup(id); ic != nil {
+		return ic
+	}
+	return lucideicons.Lookup("command")
+}
+
+// pluginIconMode reports which icon picker tab a plugin icon belongs to:
+// "preset" (Lucide, optionally "lucide:<id>"), "vscode" (vscode:<id>) or
+// "custom" (inline SVG markup).
+func pluginIconMode(key string) string {
+	switch {
+	case strings.TrimSpace(key) == "custom":
+		return "custom"
+	case strings.HasPrefix(strings.TrimSpace(key), "vscode:"):
+		return "vscode"
+	default:
+		return "preset"
+	}
+}
+
+// pluginIconElement renders a plugin's icon: a tinted preset Lucide icon, a
+// full-color VS Code-style file icon, or the plugin's own SVG markup.
+func pluginIconElement(iconKey, customSVG string, size float32, tint s.Color) ui.Element {
+	key := strings.TrimSpace(iconKey)
+	if id, ok := strings.CutPrefix(key, "vscode:"); ok {
+		if s := fileicons.Lookup(id); s != nil {
+			return coloredIconEl(s, size)
+		}
+	} else if key == "custom" {
+		if s, err := ui.ParseSVG([]byte(strings.TrimSpace(customSVG))); err == nil && s != nil {
+			return coloredIconEl(s, size)
+		}
+	} else if ic := presetIconSVG(key); ic != nil {
+		return ui.Icon(ic).Style(s.Width(size), s.Height(size), s.TextColor(tint))
+	}
+	return ui.Icon(icCustomCmd).Style(s.Width(size), s.Height(size), s.TextColor(tint))
+}
+
+// pluginIconLabelFor returns the picker label of a plugin icon key.
+func pluginIconLabelFor(iconKey string) string {
+	key := strings.TrimSpace(iconKey)
+	if id, ok := strings.CutPrefix(key, "vscode:"); ok {
+		return "VS Code: " + fileicons.LabelForID(id)
+	}
+	if key == "custom" {
+		return "Custom SVG"
+	}
+	id := presetIconID(key)
+	if id == "" {
+		return "Command"
+	}
+	return lucideicons.LabelForID(id)
+}
+
+// filterLucideIcons returns the Lucide preset icons matching query by label
+// or id (case-insensitive); an empty query returns all of them.
+func filterLucideIcons(query string) []lucideicons.Icon {
+	all := lucideicons.Catalog()
+	q := strings.ToLower(strings.TrimSpace(query))
+	if q == "" {
+		return all
+	}
+	out := make([]lucideicons.Icon, 0, 64)
+	for _, ic := range all {
+		if strings.Contains(strings.ToLower(ic.Label), q) || strings.Contains(strings.ToLower(ic.ID), q) {
+			out = append(out, ic)
+		}
+	}
+	return out
+}
+
+// filterVSCodeIcons returns the VS Code-style icons matching query by label
+// or id (case-insensitive); an empty query returns all of them.
+func filterVSCodeIcons(query string) []fileicons.Icon {
+	all := fileicons.Catalog()
+	q := strings.ToLower(strings.TrimSpace(query))
+	if q == "" {
+		return all
+	}
+	out := make([]fileicons.Icon, 0, 64)
+	for _, ic := range all {
+		if strings.Contains(strings.ToLower(ic.Label), q) || strings.Contains(strings.ToLower(ic.ID), q) {
+			out = append(out, ic)
+		}
+	}
+	return out
 }
 
 // pluginColorChoice is one color swatch in the plugin manager.
@@ -107,24 +160,6 @@ var pluginColorChoices = []pluginColorChoice{
 	{"Cyan", "#0891b2"},
 	{"Teal", "#0d9488"},
 	{"Green", "#16a34a"},
-}
-
-func pluginIconChoiceFor(key string) *ui.SVG {
-	for _, c := range pluginIconChoices {
-		if c.Key == key {
-			return c.Icon
-		}
-	}
-	return icCustomCmd
-}
-
-func pluginIconLabel(key string) string {
-	for _, c := range pluginIconChoices {
-		if c.Key == key {
-			return c.Label
-		}
-	}
-	return "Command"
 }
 
 // pluginTint returns the chosen plugin color, falling back to the theme accent.
@@ -338,6 +373,9 @@ func (a *App) openPluginManager() {
 	a.pluginName.Set("")
 	a.pluginDescription.Set("")
 	a.pluginIcon.Set("command")
+	a.pluginSvg.Set("")
+	a.pluginPresetQuery.Set("")
+	a.pluginVSCodeQuery.Set("")
 	a.pluginColor.Set("")
 	a.pluginShortcut.Set(ui.KeyShortcut{})
 	a.pluginScript.Set("")
@@ -357,6 +395,9 @@ func (a *App) editPlugin(p plugins.Plugin) {
 	a.pluginName.Set(p.Name)
 	a.pluginDescription.Set(p.Description)
 	a.pluginIcon.Set(p.Icon)
+	a.pluginSvg.Set(p.SVG)
+	a.pluginPresetQuery.Set("")
+	a.pluginVSCodeQuery.Set("")
 	a.pluginColor.Set(p.Color)
 	a.pluginShortcut.Set(parseBinding(p.Shortcut))
 	a.pluginScript.Set(p.Script)
@@ -370,10 +411,16 @@ func (a *App) fieldsToPlugin() plugins.Plugin {
 	if !k.IsZero() {
 		accel = k.Accelerator()
 	}
+	icon := strings.TrimSpace(a.pluginIcon.Peek())
+	svg := ""
+	if pluginIconMode(icon) == "custom" {
+		svg = strings.TrimSpace(a.pluginSvg.Peek())
+	}
 	return plugins.Plugin{
 		Name:        strings.TrimSpace(a.pluginName.Peek()),
 		Description: strings.TrimSpace(a.pluginDescription.Peek()),
-		Icon:        strings.TrimSpace(a.pluginIcon.Peek()),
+		Icon:        icon,
+		SVG:         svg,
 		Color:       strings.TrimSpace(a.pluginColor.Peek()),
 		Shortcut:    accel,
 		Script:      a.pluginScript.Peek(),
@@ -395,6 +442,26 @@ func (a *App) savePlugin() bool {
 	if !plugins.ValidateColor(p.Color) {
 		a.pluginMsg.Set("Color must be a hex value like #2563eb, or empty")
 		return false
+	}
+	if id, ok := strings.CutPrefix(p.Icon, "vscode:"); ok {
+		if fileicons.Lookup(id) == nil {
+			a.pluginMsg.Set("Choose a VS Code icon")
+			return false
+		}
+	}
+	if pluginIconMode(p.Icon) == "custom" {
+		if p.SVG == "" {
+			a.pluginMsg.Set("Enter SVG markup for the custom icon")
+			return false
+		}
+		if len(p.SVG) > 64*1024 {
+			a.pluginMsg.Set("SVG icon is too large (maximum 64 KB)")
+			return false
+		}
+		if _, err := ui.ParseSVG([]byte(p.SVG)); err != nil {
+			a.pluginMsg.Set("Invalid SVG: " + err.Error())
+			return false
+		}
 	}
 	for _, other := range a.plugins {
 		if other.ID != a.pluginEditID && strings.EqualFold(other.Name, p.Name) {
@@ -455,6 +522,9 @@ func (a *App) deletePlugin() bool {
 	a.pluginName.Set("")
 	a.pluginDescription.Set("")
 	a.pluginIcon.Set("command")
+	a.pluginSvg.Set("")
+	a.pluginPresetQuery.Set("")
+	a.pluginVSCodeQuery.Set("")
 	a.pluginColor.Set("")
 	a.pluginShortcut.Set(ui.KeyShortcut{})
 	a.pluginScript.Set("")

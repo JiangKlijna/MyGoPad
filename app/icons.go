@@ -132,3 +132,12 @@ var (
 func iconEl(ic *ui.SVG, size float32) ui.Element {
 	return ui.Icon(ic).Style(s.Width(size), s.Height(size))
 }
+
+// coloredIconEl returns an icon drawn in its own colors (for VS Code-style
+// file icons and custom SVG plugin icons) at size DIPs.
+func coloredIconEl(ic *ui.SVG, size float32) ui.Element {
+	if ic == nil {
+		return ui.Box().Style(s.Width(size), s.Height(size))
+	}
+	return ui.Image(ic).Fit(ui.Contain).Style(s.Width(size), s.Height(size))
+}

@@ -24,7 +24,24 @@ func Main() {
 		}
 		return
 	}
-	a := newApp(configDirectory())
+	// One MyGoPad per user: a later launch hands its files and working
+	// directory to the running window and exits instead of opening a second
+	// window with a fresh tab list. This lightweight lock/inbox avoids
+	// MyGo's net-based single-instance transport, which costs ~0.5 MiB.
+	configDir := configDirectory()
+	acquired, lockErr := acquireSingleInstanceLock(configDir)
+	if lockErr != nil {
+		log.Printf("mygopad: single instance lock: %v", lockErr)
+	}
+	if !acquired {
+		wd, _ := os.Getwd()
+		if err := queueInstanceLaunch(configDir, os.Args[1:], wd); err != nil {
+			log.Printf("mygopad: forward launch to running instance: %v", err)
+		}
+		allowForegroundFromSecondInstance()
+		return
+	}
+	a := newApp(configDir)
 	a.applyNativeTheme = func(sel themeSelection) {
 		src := mygo.ThemeSystem
 		if dark, fixed := nativeThemeIsDark(sel); fixed {
@@ -76,10 +93,15 @@ func Main() {
 			Content:   ui.View(a.view),
 		})
 		a.attachWindow()
+		a.maybeFirstRunRegistration()
 		if w := a.startupWarning; w != "" {
 			a.startupWarning = ""
 			a.win.Update(func() { a.toast(w) })
 		}
+		a.startupDone = true
+		a.flushPendingSecondLaunch()
+		a.applyQueuedLaunches()
+		a.watchLaunchQueue()
 	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
@@ -99,12 +121,21 @@ func (a *App) attachWindow() {
 	a.fullScreenOn.Set(w.IsFullScreen())
 	w.OnEnterFullScreen(func() { a.fullScreenOn.Set(true) })
 	w.OnLeaveFullScreen(func() { a.fullScreenOn.Set(false) })
+	// Give memory back when MyGoPad goes to the background, is minimized or
+	// merely loses focus to another application.
+	w.OnBlur(a.requestInactiveGC)
+	w.OnHide(a.requestInactiveGC)
+	w.OnMinimize(a.requestInactiveGC)
 	for _, d := range a.docs.Peek() {
 		a.startWatch(d)
 	}
 	w.OnClosed(func() {
 		if a.watchCancel != nil {
 			a.watchCancel()
+		}
+		if a.launchQueueStop != nil {
+			close(a.launchQueueStop)
+			a.launchQueueStop = nil
 		}
 		if a.clipboardHistoryOff != nil {
 			a.clipboardHistoryOff()

@@ -11,6 +11,11 @@ import (
 // collecting right there would find it alive and free nothing.
 var gcAfterCloseDelay = 20 * time.Millisecond
 
+// gcInactiveDelay gives the window a moment to finish the callback that hid,
+// minimized or unfocused it before collecting; blur and minimize often fire
+// together, and the pending flag keeps that pair to one collection.
+var gcInactiveDelay = 30 * time.Millisecond
+
 // triggerGC runs a garbage collection pass and returns the freed heap pages
 // to the operating system. runtime.GC alone only frees objects for Go's heap;
 // debug.FreeOSMemory also runs the scavenger so a closed large log's memory
@@ -51,6 +56,26 @@ func (a *App) flushPendingGC() {
 		return
 	}
 	time.AfterFunc(gcAfterCloseDelay, a.triggerGC)
+}
+
+// requestInactiveGC collects memory once after the window is hidden,
+// minimized or loses focus, so the app returns unused memory to the system
+// while it is in the background. Background collections from overlapping
+// blur/minimize/hide callbacks collapse into one pending request.
+func (a *App) requestInactiveGC() {
+	if a.gc != nil {
+		a.gc()
+		a.gcRuns.Add(1)
+		return
+	}
+	if a.gcInactive.Swap(true) {
+		return
+	}
+	time.AfterFunc(gcInactiveDelay, func() {
+		a.gcInactive.Store(false)
+		a.gcRuns.Add(1)
+		debug.FreeOSMemory()
+	})
 }
 
 // runGC is the Tools ribbon GC button: it runs a collection, releases unused

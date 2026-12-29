@@ -395,32 +395,6 @@ func (a *App) wireDocument(d *Document) {
 			a.gotoDefinition(d, word)
 		}
 	}
-	st.ContextMenu = func(m *ui.Menu) {
-		line := st.CursorPos().Line
-		has := d.hasBookmark(line)
-		m.Item("Toggle Bookmark").Shortcut(ui.Cmd, ui.KeyM).OnClick(func() { a.toggleBookmark() })
-		if has {
-			m.Item("Remove Bookmark").OnClick(func() {
-				d.toggleBookmarkAt(line)
-				a.refreshGutter(d)
-			})
-		}
-		if issue, bad := a.spellingIssueAt(d, st.Cursor()); bad {
-			m.Submenu("Spelling: "+issue.Word, func(sm *ui.Menu) { a.spellingMenu(sm, d, issue) })
-		}
-		m.Item("Check Spelling").Checked(a.cfg.SpellCheck).OnClick(a.toggleSpellCheck)
-		m.Separator()
-		m.Item("Go to Line…").Shortcut(ui.Cmd, ui.KeyG).OnClick(func() { a.openGotoLine() })
-		m.Item("Find / Replace…").Shortcut(ui.Cmd, ui.KeyF).OnClick(func() { a.findReplace(false) })
-		m.Item("Show Clipboard History").OnClick(a.openClipboardHistory)
-		m.Item("Command Palette…").Shortcut(ui.Cmd|ui.Shift, ui.KeyP).OnClick(func() { a.palOpen.Set(true) })
-		if d.Path != "" {
-			m.Separator()
-			m.Item("Copy Full Path").OnClick(func() { a.copyPath(d) })
-			m.Item("Copy File Name").OnClick(func() { a.copyName(d) })
-			m.Item("Reveal in File Explorer").OnClick(func() { a.revealInExplorer(d) })
-		}
-	}
 }
 
 // loadDocument reads path from disk and returns a document for it. When

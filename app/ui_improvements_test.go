@@ -966,7 +966,7 @@ func TestTabBarContextMenuClosesTabs(t *testing.T) {
 		}
 		tt.Frame()
 		got := tt.Menu()
-		want := []string{"Open in File Explorer", "-", "Close", "Close Others", "Close Tabs to the Left", "Close Tabs to the Right", "-", "Close All"}
+		want := []string{"Open in File Explorer", "Copy Full Path", "Copy File Name", "-", "Close", "Close Others", "Close Tabs to the Left", "Close Tabs to the Right", "-", "Close All"}
 		if !slices.Equal(got, want) {
 			t.Fatalf("tab context menu = %q, want %q", got, want)
 		}

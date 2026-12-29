@@ -8,6 +8,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/jiangklijna/MyGoPad/internal/fileicons"
 )
 
 var (
@@ -129,6 +130,8 @@ func (a *App) buildTabContextMenu(m *ui.Menu, d *Document) {
 	list := a.docs.Peek()
 	idx := a.docIndex(d)
 	m.Item("Open in File Explorer").Disabled(d == nil || d.Path == "").OnClick(func() { a.revealInExplorer(d) })
+	m.Item("Copy Full Path").Disabled(d == nil || d.Path == "").OnClick(func() { a.copyPath(d) })
+	m.Item("Copy File Name").Disabled(d == nil).OnClick(func() { a.copyName(d) })
 	m.Separator()
 	m.Item("Close").Disabled(idx < 0).OnClick(func() { a.requestCloseDocument(d) })
 	m.Item("Close Others").Disabled(idx < 0 || len(list) <= 1).OnClick(func() { a.closeTabsOtherThan(d) })
@@ -183,8 +186,9 @@ func (a *App) tabBar() {
 				})).ContextMenu(func(m *ui.Menu) {
 					a.buildTabContextMenu(m, d)
 				}).Children(func() {
-					ui.Show(func() bool { return d.Path != "" && a.tabColorOn.Get() }, func() {
-						ui.Box().Style(s.Width(3), s.Height(17), s.Radius(2), s.Background(tabColorFor(d.Path)))
+					ui.Dynamic(func() {
+						title := d.Title.Get()
+						coloredIconEl(fileicons.ForPath(d.Path), 15).Label("Tab file icon " + title)
 					})
 					ui.Text(d.Title).Style(s.FontSize(12), s.SingleLine(true), s.MaxLines(1), s.NoWrap(true))
 					ui.Show(d.Dirty, func() {
@@ -243,7 +247,9 @@ func (a *App) editorArea() {
 		}
 		ui.Untrack(func() struct{} {
 			ui.Row().Style(s.Grow(1), s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Background(s.Palette.Background)).Children(func() {
-				editor.View(d.St).Label("Editor").Style(s.Grow(1), s.Height(s.Fill), s.MinWidth(0), s.MinHeight(0)).Focus()
+				ev := editor.View(d.St).Label("Editor").Style(s.Grow(1), s.Height(s.Fill), s.MinWidth(0), s.MinHeight(0)).
+					ContextMenu(func(m *ui.Menu) { a.buildEditorContextMenu(m, d) })
+				ev.Focus()
 				ui.Show(a.minimapOn, func() {
 					editor.Minimap(d.St).Style(s.Width(86), s.Height(s.Fill), s.NoShrink(true))
 				})
@@ -252,6 +258,29 @@ func (a *App) editorArea() {
 		})
 		ui.AfterFrame(func() { a.applyPendingScroll(d) })
 	})
+}
+
+// buildEditorContextMenu replaces the editor's large default context menu
+// with a minimal editing menu: Cut, Copy, Paste, Select All and, when the
+// caret is on a misspelled word, spelling suggestions. File actions live on
+// the file tab and file-tree right-click menus.
+func (a *App) buildEditorContextMenu(m *ui.Menu, d *Document) {
+	if d == nil || d.St == nil {
+		return
+	}
+	readOnly := d.St.ReadOnly
+	run := func(cmd editor.Command) func() {
+		return func() { d.St.Run(cmd) }
+	}
+	m.Item("Cut").Shortcut(ui.Cmd, ui.KeyX).Disabled(readOnly).OnClick(run(editor.Cut))
+	m.Item("Copy").Shortcut(ui.Cmd, ui.KeyC).OnClick(run(editor.Copy))
+	m.Item("Paste").Shortcut(ui.Cmd, ui.KeyV).Disabled(readOnly).OnClick(run(editor.Paste))
+	m.Separator()
+	m.Item("Select All").Shortcut(ui.Cmd, ui.KeyA).OnClick(run(editor.SelectAll))
+	if issue, bad := a.spellingIssueAt(d, d.St.Cursor()); bad {
+		m.Separator()
+		m.Submenu("Spelling: "+issue.Word, func(sm *ui.Menu) { a.spellingMenu(sm, d, issue) })
+	}
 }
 
 // tabColorFor derives a stable, pleasant color from a file path, as BowPad

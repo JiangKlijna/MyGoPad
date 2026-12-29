@@ -22,7 +22,8 @@ type altDragState struct {
 }
 
 // editorOnInput returns the State.OnInput hook for d. It implements Ctrl+wheel
-// zoom (Cmd+wheel on macOS) and Alt-drag column selection.
+// zoom (Cmd+wheel on macOS), Ctrl/Cmd+click on URL links and Alt-drag column
+// selection.
 func (a *App) editorOnInput(d *Document) func(editor.InputEvent) bool {
 	return func(ev editor.InputEvent) bool {
 		if ev.Kind == editor.InputScroll {
@@ -30,6 +31,9 @@ func (a *App) editorOnInput(d *Document) func(editor.InputEvent) bool {
 				return false
 			}
 			a.zoomByWheel(d, ev.DY)
+			return true
+		}
+		if a.handleURLClick(d, ev) {
 			return true
 		}
 		return a.handleAltDrag(d, ev)

@@ -6,40 +6,26 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui/editor"
 )
 
-// initDocs opens files named on the command line, or restores the previous
-// session, or starts with one untitled document.
+// initDocs restores the previous session when Load Session is on, then opens
+// files named on the command line as additional tabs (an already-open path
+// focuses its existing tab), or starts with one untitled document when
+// nothing else is open. Appending command-line files to the restored session
+// keeps the tabs from the previous run instead of replacing them.
 func (a *App) initDocs(args []string) {
-	var files []string
-	for _, arg := range args {
-		if arg == "" || strings.HasPrefix(arg, "-") {
-			continue
-		}
-		abs, err := filepath.Abs(arg)
-		if err != nil {
-			continue
-		}
-		// Folders are not opened as documents. The file tree follows the
-		// folder of the active file, so a folder argument is ignored.
-		if st, err := os.Stat(abs); err == nil && st.IsDir() {
-			continue
-		}
-		files = append(files, abs)
-	}
-	if len(files) > 0 {
-		for _, p := range files {
-			if _, err := a.openPath(p); err != nil {
-				a.startupWarning = fmt.Sprintf("Could not open %s: %v", filepath.Base(p), err)
-			}
-		}
-	} else if a.cfg.RestoreSession {
+	files := launchFiles(args, "")
+	if a.cfg.RestoreSession {
 		a.restoreSession()
+	}
+	for _, p := range files {
+		if _, err := a.openPath(p); err != nil {
+			a.startupWarning = fmt.Sprintf("Could not open %s: %v", filepath.Base(p), err)
+		}
 	}
 	if len(a.docs.Peek()) == 0 {
 		a.newUntitled()

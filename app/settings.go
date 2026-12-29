@@ -50,6 +50,11 @@ type Settings struct {
 	TabColorByPath      bool     `json:"tabColorByPath"`
 	RememberOpenTabs    bool     `json:"rememberOpenTabs"`
 
+	// Windows integration: whether the first-run association prompt was
+	// shown, and the extensions the user chose as MyGoPad defaults.
+	FileAssocPrompted bool     `json:"fileAssocPrompted,omitempty"`
+	FileAssociations  []string `json:"fileAssociations,omitempty"`
+
 	// Custom syntax colors (Style Configurator).
 	CustomStyle bool        `json:"customStyle"`
 	StyleColors StyleColors `json:"styleColors"`

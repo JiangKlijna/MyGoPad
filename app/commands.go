@@ -224,6 +224,12 @@ func (a *App) commandDefs() []cmdDef {
 		{ID: "tools.unregisterContextMenu", Group: "Tools", Title: "Unregister Explorer Context Menu", Keywords: "explorer shell context menu windows integration unregister remove", Run: a.unregisterShellMenu, Enabled: func() bool {
 			return a.shellMenuSupported != nil && a.shellMenuSupported()
 		}},
+		{ID: "tools.registerIntegration", Group: "Tools", Title: "Register MyGoPad in Windows (Associations + Context Menu)…", Keywords: "windows integration register default open with associations file types extensions explorer context menu", Run: a.openAssociationDialog, Enabled: func() bool {
+			return a.shellMenuSupported != nil && a.shellMenuSupported()
+		}},
+		{ID: "tools.unregisterIntegration", Group: "Tools", Title: "Unregister MyGoPad in Windows", Keywords: "windows integration unregister remove default app associations file types extensions explorer context menu", Run: a.unregisterIntegration, Enabled: func() bool {
+			return a.shellMenuSupported != nil && a.shellMenuSupported()
+		}},
 		{ID: "settings.open", Group: "Tools", Title: "Settings…", Keywords: "preferences options configure", Run: func() { a.settingsOpen.Set(true) }},
 		{ID: "help.about", Group: "Help", Title: "About MyGoPad", Keywords: "version info", Run: func() { a.aboutOpen.Set(true) }},
 	}

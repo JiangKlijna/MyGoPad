@@ -11,6 +11,19 @@ func shellMenuCommandLine(exePath string) string {
 	return `"` + exePath + `" "%1"`
 }
 
+// registrationExecutable returns the absolute path of the running
+// executable used by Explorer and file-association registration.
+func registrationExecutable() (string, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = resolved
+	}
+	return exe, nil
+}
+
 // registerShellMenu adds "Open with MyGoPad" to the Explorer file context
 // menu for the current user.
 func (a *App) registerShellMenu() {
@@ -18,23 +31,25 @@ func (a *App) registerShellMenu() {
 		a.toast("Explorer context menu registration is only available on Windows")
 		return
 	}
-	exe, err := os.Executable()
+	exe, err := registrationExecutable()
 	if err != nil {
 		a.reportError("Register Explorer Context Menu", err)
 		return
-	}
-	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
-		exe = resolved
 	}
 	register := a.shellMenuRegister
 	if register == nil {
 		register = registerExplorerContextMenu
 	}
-	if err := register(exe); err != nil {
-		a.reportError("Register Explorer Context Menu", err)
-		return
-	}
-	a.toast(`Registered "Open with MyGoPad" in the Explorer context menu`)
+	a.runAsync(func() {
+		err := register(exe)
+		a.uiDo(func() {
+			if err != nil {
+				a.reportError("Register Explorer Context Menu", err)
+				return
+			}
+			a.toast(`Registered "Open with MyGoPad" in the Explorer context menu`)
+		})
+	})
 }
 
 // unregisterShellMenu removes "Open with MyGoPad" from the Explorer file
@@ -48,9 +63,14 @@ func (a *App) unregisterShellMenu() {
 	if unregister == nil {
 		unregister = unregisterExplorerContextMenu
 	}
-	if err := unregister(); err != nil {
-		a.reportError("Unregister Explorer Context Menu", err)
-		return
-	}
-	a.toast(`Removed "Open with MyGoPad" from the Explorer context menu`)
+	a.runAsync(func() {
+		err := unregister()
+		a.uiDo(func() {
+			if err != nil {
+				a.reportError("Unregister Explorer Context Menu", err)
+				return
+			}
+			a.toast(`Removed "Open with MyGoPad" from the Explorer context menu`)
+		})
+	})
 }

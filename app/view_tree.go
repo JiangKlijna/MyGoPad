@@ -6,6 +6,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/jiangklijna/MyGoPad/internal/fileicons"
 )
 
 var (
@@ -97,12 +98,12 @@ func (a *App) treeBody() {
 			row.Children(func() {
 				if n.IsDir {
 					ui.Show(func() bool { return r.Expanded() }, func() {
-						iconEl(icFolderOp, 15).Style(s.TextColor(s.Palette.Warning))
+						coloredIconEl(fileicons.Folder(true), 15).Label("Folder icon " + n.Name)
 					}, func() {
-						iconEl(icFolder, 15).Style(s.TextColor(s.Palette.Warning))
+						coloredIconEl(fileicons.Folder(false), 15).Label("Folder icon " + n.Name)
 					})
 				} else {
-					tintedIconEl(icFile, 14)
+					coloredIconEl(fileicons.ForPath(n.Path), 15).Label("File icon " + n.Name)
 				}
 				ui.Text(n.Name).Style(s.FontSize(12), s.SingleLine(true), s.MaxLines(1), s.NoWrap(true), s.Grow(1), s.MinWidth(0))
 			})

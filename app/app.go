@@ -56,6 +56,7 @@ type App struct {
 	closedBackups    []SessionEntry // unsaved buffers of closed dirty tabs, restored next start
 	gc               func()         // garbage collector, replaceable in tests
 	gcPending        atomic.Bool    // a closed tab asked for collection after the next frame
+	gcInactive       atomic.Bool    // a background/unfocused window asked for collection
 	gcRuns           atomic.Uint64  // collections started (including test hook)
 
 	settingsOpen     *ui.Signal[bool]
@@ -155,6 +156,9 @@ type App struct {
 	pluginName        *ui.Signal[string]
 	pluginDescription *ui.Signal[string]
 	pluginIcon        *ui.Signal[string]
+	pluginSvg         *ui.Signal[string]
+	pluginPresetQuery *ui.Signal[string]
+	pluginVSCodeQuery *ui.Signal[string]
 	pluginColor       *ui.Signal[string]
 	pluginScript      *ui.Signal[string]
 	pluginShortcut    *ui.Signal[ui.KeyShortcut]
@@ -196,10 +200,19 @@ type App struct {
 	showProperties     func(path string) error
 	filePropsSupported func() bool
 
-	// Explorer context menu integration (Windows); injectable in tests.
-	shellMenuSupported  func() bool
-	shellMenuRegister   func(exePath string) error
-	shellMenuUnregister func() error
+	// Explorer context menu and file-association integration (Windows);
+	// injectable in tests.
+	shellMenuSupported   func() bool
+	shellMenuRegister    func(exePath string) error
+	shellMenuUnregister  func() error
+	shellAssocRegister   func(exePath string, exts []string) error
+	shellAssocUnregister func(exts []string) error
+
+	// Register/Unregister integration dialog (Windows).
+	assocOpen   *ui.Signal[bool]
+	assocMsg    *ui.Signal[string]
+	assocBusy   *ui.Signal[bool]
+	assocChecks map[string]*ui.Signal[bool]
 
 	toastSeq       *ui.Signal[int]
 	toastText      *ui.Signal[string]
@@ -209,6 +222,12 @@ type App struct {
 	closingApproved  bool
 	pendingQuit      bool
 	restoringSession bool
+
+	// Single-instance handoff: command lines from later launches are queued
+	// until startup finishes, then opened in this window.
+	startupDone     bool
+	pendingSecond   []secondLaunch
+	launchQueueStop chan struct{}
 
 	watchMu     sync.Mutex
 	watches     map[int]watchEntry
@@ -338,6 +357,9 @@ func newApp(configDir string) *App {
 		pluginName:        ui.NewSignal(""),
 		pluginDescription: ui.NewSignal(""),
 		pluginIcon:        ui.NewSignal("command"),
+		pluginSvg:         ui.NewSignal(""),
+		pluginPresetQuery: ui.NewSignal(""),
+		pluginVSCodeQuery: ui.NewSignal(""),
 		pluginColor:       ui.NewSignal(""),
 		pluginScript:      ui.NewSignal(""),
 		pluginShortcut:    ui.NewSignal(ui.KeyShortcut{}),
@@ -367,10 +389,16 @@ func newApp(configDir string) *App {
 		showProperties:     platformShowFileProperties,
 		filePropsSupported: platformFilePropertiesSupported,
 
-		shellMenuSupported:  platformShellMenuSupported,
-		shellMenuRegister:   registerExplorerContextMenu,
-		shellMenuUnregister: unregisterExplorerContextMenu,
+		shellMenuSupported:   platformShellMenuSupported,
+		shellMenuRegister:    registerExplorerContextMenu,
+		shellMenuUnregister:  unregisterExplorerContextMenu,
+		shellAssocRegister:   registerFileAssociations,
+		shellAssocUnregister: unregisterFileAssociations,
 	}
+	a.assocOpen = ui.NewSignal(false)
+	a.assocMsg = ui.NewSignal("")
+	a.assocBusy = ui.NewSignal(false)
+	a.initAssociationChecks()
 	a.watchCtx, a.watchCancel = context.WithCancel(context.Background())
 	a.watches = map[int]watchEntry{}
 	a.randomShown = map[string]map[string]bool{}
